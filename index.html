@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Infcraft — Iv@n_tr1f0n0v</title>
+<style>
+:root{font-family:Arial,Helvetica,sans-serif;color:#222;background:#f6f6f8}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden}
+header{height:64px;background:#fff;border-bottom:1px solid #e5e5e8;display:flex;align-items:center;justify-content:space-between;padding:0 18px;gap:12px;position:relative;z-index:5}
+.logo{font-size:23px;font-weight:800;letter-spacing:-.7px}.logo span{color:#8055d9}
+.header-right{display:flex;align-items:center;gap:12px}.owner-name{font-size:13px;color:#777}.owner-name b{color:#8055d9}
+button{font:inherit;cursor:pointer}
+#ownerButton,#badgesButton,#leaderboardButton{border:0;border-radius:9px;background:#8055d9;color:#fff;padding:10px 13px;font-weight:700}#badgesButton{background:#282433}#leaderboardButton{background:#b8860b} .header-right{display:flex;align-items:center;gap:8px}
+main{height:calc(100vh - 64px);display:flex}
+.sidebar{width:285px;flex:0 0 285px;background:#fff;border-right:1px solid #e5e5e8;display:flex;flex-direction:column;min-height:0}
+.sidebar h3{margin:0;padding:16px 15px 10px;font-size:16px}
+#search{margin:0 12px 10px;padding:11px;border:1px solid #ddd;border-radius:9px;outline-color:#a78bfa}
+#elements{padding:0 10px 12px;overflow:auto;display:flex;flex-wrap:wrap;align-content:flex-start;gap:7px}
+.element{display:flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid #e0e0e4;border-radius:10px;background:#fff;cursor:grab;user-select:none;font-size:13px}
+.element:hover{background:#f4efff;border-color:#b49be9}
+.sidebar-footer{margin-top:auto;padding:10px 13px;border-top:1px solid #eee;color:#888;font-size:12px}
+.workspace{position:relative;flex:1;overflow:hidden;background-color:#fafafa;background-image:radial-gradient(#dedee3 1px,transparent 1px);background-size:22px 22px;touch-action:none}
+#hint{position:absolute;top:17px;left:50%;transform:translateX(-50%);color:#999;font-size:13px;pointer-events:none;text-align:center;width:90%}
+#items{position:absolute;inset:0}
+.item{position:absolute;display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid #dedee4;border-radius:11px;background:#fff;box-shadow:0 3px 10px #00000012;white-space:nowrap;user-select:none;cursor:grab;touch-action:none;font-size:14px;z-index:1}
+.item.dragging{cursor:grabbing;z-index:4;box-shadow:0 8px 24px #0002;border-color:#9b7be2}
+.item.over{border:2px solid #8055d9;background:#f2edff}
+.first-badge{font-size:10px;font-weight:800;color:#9a6b00;background:#fff3c4;border:1px solid #f3d36b;border-radius:99px;padding:2px 5px}
+.rarity{font-size:10px;font-weight:800;border-radius:99px;padding:2px 6px;background:#eee;color:#666}
+.rarity.Uncommon{background:#e5f7e9;color:#24733a}.rarity.Rare{background:#e7efff;color:#2858b8}.rarity.Epic{background:#f2e6ff;color:#7838b5}.rarity.Legendary{background:#fff0d1;color:#a05a00}.rarity.Mythic{background:#fce4ec;color:#a00055;border:1px solid #e9a3c0}.rarity.Transcendent{background:linear-gradient(90deg,#221044,#6b21a8,#d946ef);color:#fff;border:1px solid #f0abfc;text-shadow:0 1px 3px #0008}.rarity.Infinite{background:linear-gradient(90deg,#063b70,#16a6e0);color:#fff}.rarity.Omniversal{background:linear-gradient(90deg,#14204d,#7848d8);color:#fff}.rarity.Absolute{background:linear-gradient(90deg,#8b5b00,#f4d35e);color:#241800}.rarity.Unreal{background:linear-gradient(90deg,#5b1027,#ff416c,#ffd166);color:#fff}
+#badgesModal .modal{max-height:85vh;overflow:auto}.badge-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.badge-card{border:1px solid #e6e3ec;border-radius:11px;padding:10px;background:#faf9fc}.badge-card.locked{opacity:.48;filter:grayscale(1)}.badge-card b{display:block;margin:4px 0}.badge-card small{color:#777}.stats-line{font-size:11px;color:#777;margin-top:4px}
+#clear{position:absolute;right:16px;bottom:16px;border:1px solid #ddd;background:#fff;border-radius:9px;padding:10px 13px}
+#toast{position:absolute;top:62px;left:50%;transform:translateX(-50%);display:none;z-index:8;background:#24222a;color:#fff;padding:12px 18px;border-radius:12px;box-shadow:0 5px 20px #0003;text-align:center;max-width:90%}
+#toast strong{color:#ffdc69}
+.modal-backdrop{position:fixed;inset:0;background:#0007;display:none;align-items:center;justify-content:center;z-index:20;padding:15px}
+.modal{background:#fff;width:min(440px,100%);border-radius:16px;padding:20px;box-shadow:0 20px 70px #0004}
+.modal h2{margin:0 0 8px}.modal p{color:#666;font-size:13px;line-height:1.5}
+.modal input{width:100%;padding:11px;border:1px solid #ddd;border-radius:9px;margin:7px 0 10px}
+.modal-actions{display:flex;gap:8px;flex-wrap:wrap}.primary{background:#8055d9;color:white;border:0;border-radius:9px;padding:10px 13px}.secondary{background:#f1f1f3;border:0;border-radius:9px;padding:10px 13px}
+#ownerTools{display:none;margin-top:12px;padding-top:12px;border-top:1px solid #eee}
+.owner-row{display:flex;gap:8px}.owner-row input{flex:1;min-width:0}
+.small-note{font-size:11px!important;color:#9a6a20!important;background:#fff8e8;padding:9px;border-radius:8px}
+@media(max-width:650px){header{padding:0 6px;gap:4px}.header-right{gap:4px}#ownerButton,#badgesButton,#leaderboardButton{font-size:10px;padding:8px 7px}.logo{font-size:18px}.owner-name{display:none}.sidebar{width:145px;flex-basis:145px}.element{font-size:11px;padding:7px}.sidebar h3{font-size:14px;padding:12px 9px 8px}#search{margin:0 7px 8px;padding:8px;font-size:12px}.item{font-size:12px;padding:8px 10px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">∞ <span>Infcraft</span></div>
+  <div class="header-right">
+    <div class="owner-name">Created by <b>👑 Iv@n_tr1f0n0v</b></div>
+    <button id="leaderboardButton">🏆 TOP PLAYERS</button>
+    <button id="badgesButton">🏅 BADGES</button>
+    <button id="ownerButton">👑 OWNER PANEL</button><button id="commandButton" style="border:0;border-radius:9px;background:#30303a;color:#fff;padding:10px 12px;font-weight:700">⌨️ COMMANDS</button>
+  </div>
+</header>
+<main>
+  <aside class="sidebar">
+    <h3>🧪 Elements</h3>
+    <input id="search" placeholder="Search elements...">
+    <div id="elements"></div>
+    <div class="sidebar-footer"><span id="count">4</span> discovered · Drag elements onto the workspace</div>
+  </aside>
+  <section class="workspace" id="workspace">
+    <div id="hint">Drag two elements together to combine them — or click them one after another.</div>
+    <div id="items"></div>
+    <div id="toast"></div>
+    <button id="clear">🗑️ Clear workspace</button>
+  </section>
+</main>
+
+<div class="modal-backdrop" id="ownerModal">
+  <div class="modal">
+    <h2>👑 Owner Panel</h2>
+    <p>Owner: <b>Iv@n_tr1f0n0v</b>. Enter the demo owner key to open the item tools.</p>
+    <input id="ownerKey" type="password" placeholder="Demo owner key">
+    <div class="modal-actions">
+      <button class="primary" id="unlock">Unlock</button>
+      <button class="secondary" id="lockOwner" style="display:none">🔒 Lock</button>
+      <button class="secondary" id="closeModal">Close</button>
+    </div>
+    <div id="ownerTools">
+      <p><b>Give yourself an element</b></p>
+      <div class="owner-row">
+        <input id="giveName" placeholder="Element name, e.g. Dragon">
+        <button class="primary" id="giveItem">Give</button>
+      </div>
+      <p><b>Owner command</b></p>
+      <button class="primary" id="giveAllItems" style="width:100%">⚡ GIVE ALL ELEMENTS</button>
+      <p class="small-note">This unlocks every element known to the recipe list in your collection. It does not mark them as First Discoveries.</p>
+      <p class="small-note">Prototype only: the demo key is stored in this file and is NOT secure on a public website. Before publishing, replace this with server-side owner authentication.</p>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-backdrop" id="nameModal"><div class="modal"><h2 id="authTitle">Create your Infcraft account</h2><p id="authDescription">Register with an email, password and unique player name. Your progress will sync when Firestore security rules are enabled.</p><input id="playerNameInput" maxlength="20" placeholder="Unique player name"><input id="emailInput" type="email" autocomplete="email" placeholder="Email address"><input id="passwordInput" type="password" autocomplete="new-password" placeholder="Password (at least 6 characters)"><div class="modal-actions"><button class="primary" id="savePlayerName">Create account</button><button class="secondary" id="switchAuthMode">I already have an account</button></div><p id="authStatus" class="small-note">Firebase Authentication is connected. Cloud profile saving waits for Firestore Rules.</p></div></div>
+<div class="modal-backdrop" id="commandModal"><div class="modal" style="width:min(680px,100%);max-height:90vh;overflow:auto"><h2>⌨️ Infcraft Command Center</h2><p id="signedPlayer"></p><input id="commandInput" placeholder="Enter command, e.g. /help"><div class="modal-actions"><button class="primary" id="runCommand">Run command</button><button class="secondary" id="closeCommands">Close</button></div><div id="commandOutput" style="margin-top:12px;white-space:pre-wrap;font-size:13px;line-height:1.55"></div></div></div>
+
+<div class="modal-backdrop" id="leaderboardModal"><div class="modal"><h2>🏆 Infcraft Leaderboards</h2><p>These boards show this browser's saved profile. A shared global leaderboard needs an online database and player accounts.</p><p class="small-note">Transcendent items are currently craftable in each browser. A true worldwide one-person claim for each item needs a shared server database; local browser storage cannot enforce it.</p><div class="modal-actions" style="margin:10px 0"><button class="secondary lb-tab" data-board="discoveries">🌟 First Discoveries</button><button class="secondary lb-tab" data-board="elements">🧪 Elements</button><button class="secondary lb-tab" data-board="playtime">⏱️ Playtime</button><button class="secondary lb-tab" data-board="badges">🏅 Achievements</button></div><div id="leaderboardContent"></div><div class="modal-actions" style="margin-top:14px"><button class="secondary" id="closeLeaderboard">✕ Close</button></div></div></div>
+
+<div class="modal-backdrop" id="badgesModal"><div class="modal"><h2>🏅 Achievements & Badges</h2><p id="badgeStats"></p><div class="badge-grid" id="badgeGrid"></div><div class="modal-actions" style="margin-top:14px"><button class="secondary" id="closeBadges">✕ Exit Badges</button></div></div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+// Firebase connection for Infcraft. Firestore access stays unavailable until secure rules are published.
+const firebaseConfig = {
+  apiKey: "AIzaSyBkkBd843TnfcG43XfZoynxWAVsdiZzDSo",
+  authDomain: "infcraft-bad77.firebaseapp.com",
+  projectId: "infcraft-bad77",
+  storageBucket: "infcraft-bad77.firebasestorage.app",
+  messagingSenderId: "684978319674",
+  appId: "1:684978319674:web:1eee6d403f728f729be003",
+  measurementId: "G-4D1QSKKJMN"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+let firebaseUser = null;
+let cloudReady = false;
+let cloudSaveTimer = null;
+let authMode = "register";
+
+// DEMO ONLY. Anyone who can read this public file can see this key.
+// We will replace it with real server-side authentication before public launch.
+const DEMO_OWNER_KEY = "CHANGE-ME-OWNER-KEY";
+const SAVE_KEY = "infcraft_save_v3";
+const PROFILE_KEY = "infcraft_profile_v1";
+const OWNER_NAME = "Iv@n_tr1f0n0v";
+const DEMO_TROLL_KEY = "CHANGE-ME-TROLL-KEY"; // Replace with server-side Firebase authorization before public launch.
+let profile = JSON.parse(localStorage.getItem(PROFILE_KEY)||"null") || {name:"",role:"PLAYER",prefix:"",admins:[],banned:[],ipBanned:[],trollUnlocked:false};
+let trollKeyUnlocked=false;
+
+const starter = ["Water","Fire","Earth","Wind"];
+const recipeRows = [
+["Water","Fire","Steam"],["Water","Earth","Plant"],["Fire","Earth","Lava"],["Fire","Wind","Smoke"],["Water","Wind","Ice"],["Earth","Wind","Dust"],
+["Fire","Steam","Engine"],["Water","Plant","Swamp"],["Plant","Earth","Tree"],["Plant","Fire","Ash"],["Water","Ice","Snow"],["Lava","Water","Stone"],
+["Lava","Wind","Volcano"],["Stone","Fire","Metal"],["Stone","Water","Sand"],["Sand","Fire","Glass"],["Sand","Wind","Dune"],["Tree","Fire","Charcoal"],
+["Tree","Water","Fruit"],["Tree","Wind","Leaf"],["Plant","Wind","Flower"],["Flower","Water","Perfume"],["Earth","Water","Mud"],["Mud","Fire","Brick"],
+["Brick","Brick","Wall"],["Metal","Fire","Sword"],["Metal","Water","Rust"],["Metal","Wind","Airplane"],["Steam","Wind","Cloud"],["Cloud","Water","Rain"],
+["Cloud","Fire","Lightning"],["Rain","Earth","Rainbow"],["Rain","Plant","Flower"],["Lightning","Metal","Electricity"],["Electricity","Metal","Computer"],["Computer","Human","Robot"],
+["Human","Plant","Farmer"],["Human","Water","Fish"],["Human","Fire","Cook"],["Human","Earth","Caveman"],["Human","Wind","Bird"],["Water","Fish","Shark"],
+["Fish","Fish","School"],["Bird","Wind","Eagle"],["Bird","Fire","Phoenix"],["Tree","Tree","Forest"],["Forest","Fire","Wildfire"],["Ocean","Earth","Island"],
+["Ocean","Wind","Wave"],["Water","Water","Ocean"],["Fire","Fire","Energy"],["Earth","Earth","Mountain"],["Wind","Wind","Tornado"],["Steam","Energy","Power"],
+["Human","Human","Family"],["Glass","Sand","Hourglass"],["Computer","Electricity","Internet"],["Internet","Human","Social Media"],["Robot","Human","Cyborg"],
+["Moon","Water","Tide"],["Sun","Water","Rainbow"],["Sun","Plant","Sunflower"],["Sun","Earth","Desert"],["Snow","Mountain","Glacier"],["Ice","Mountain","Glacier"],
+["Cloud","Electricity","Storm"],["Fire","Ocean","Salt"],["Ocean","Moon","Tide"],["Human","Stone","Tool"],["Tool","Tree","Wood"],["Wood","Fire","Campfire"],
+["Wood","Wood","House"],["House","Human","Family"],["House","Fire","Ash"],["Metal","Electricity","Magnet"],["Energy","Human","Superhero"],
+// Space and astronomy
+["Earth","Moon","Space"],["Sun","Moon","Eclipse"],["Sun","Fire","Star"],["Star","Star","Galaxy"],["Galaxy","Galaxy","Universe"],["Space","Star","Planet"],
+["Planet","Planet","Solar System"],["Star","Planet","Solar System"],["Space","Black Hole","Singularity"],["Star","Gravity","Black Hole"],["Moon","Sun","Eclipse"],
+["Planet","Water","Ocean"],["Planet","Life","Alien"],["Alien","Space","UFO"],["UFO","Human","Abduction"],["Moon","Space","Lunar Base"],
+["Sun","Solar System","Galaxy"],["Galaxy","Black Hole","Universe"],["Comet","Sun","Meteor"],["Meteor","Earth","Crater"],
+// Life and creatures
+["Water","Life","Fish"],["Earth","Life","Plant"],["Swamp","Energy","Life"],["Life","Stone","Bacteria"],["Bacteria","Water","Life"],
+["Life","Forest","Animal"],["Animal","Human","Domestication"],["Dinosaur","Fire","Dragon"],["Egg","Fire","Phoenix"],["Lizard","Fire","Dragon"],
+["Fish","Fire","Sushi"],["Bird","Human","Chicken"],["Animal","Forest","Wildlife"],["Ocean","Animal","Whale"],["Ocean","Fish","Coral"],
+["Coral","Ocean","Reef"],["Snake","Fire","Dragon"],["Horse","Human","Knight"],["Wolf","Moon","Werewolf"],["Bat","Human","Vampire"],
+["Spider","Web","Spiderweb"],["Human","Animal","Pet"],["Pet","House","Dog"],["Pet","Human","Cat"],
+// Fantasy and mythology
+["Magic","Human","Wizard"],["Magic","Animal","Unicorn"],["Magic","Water","Potion"],["Magic","Fire","Spell"],["Wizard","Spell","Witch"],
+["Dragon","Castle","Kingdom"],["Ocean","Monster","Kraken"],["Human","Sword","Knight"],["Knight","Castle","King"],["King","Kingdom","Empire"],
+["Castle","Stone","Fortress"],["Wizard","Dragon","Magic"],["Ghost","House","Haunted House"],["Death","Human","Ghost"],["Life","Death","Rebirth"],
+// Materials and gems
+["Stone","Pressure","Diamond"],["Coal","Pressure","Diamond"],["Earth","Heat","Lava"],["Metal","Stone","Ore"],["Gold","Metal","Coin"],
+["Diamond","Metal","Jewelry"],["Ruby","Diamond","Gem"],["Sand","Time","Glass"],["Lava","Water","Obsidian"],["Obsidian","Tool","Blade"],
+["Wood","Tool","Paper"],["Paper","Water","Book"],["Book","Magic","Spell"],["Gold","Human","King"],["Silver","Moon","Mirror"],
+// Weather and landscape
+["Cloud","Wind","Storm"],["Storm","Ocean","Hurricane"],["Earth","Ocean","Tsunami"],["Wind","Ocean","Wave"],["Rain","Sun","Rainbow"],
+["Mountain","Fire","Volcano"],["Volcano","Ocean","Island"],["Desert","Wind","Sandstorm"],["Rain","Forest","Jungle"],["Snow","Wind","Blizzard"],
+["Water","Cold","Iceberg"],["River","Earth","Canyon"],["Water","Mountain","River"],["River","Ocean","Delta"],["Sun","Water","Evaporation"],
+// Food and everyday objects
+["Dough","Fire","Bread"],["Wheat","Water","Dough"],["Bread","Cheese","Sandwich"],["Bread","Fire","Toast"],["Tomato","Cheese","Pizza"],
+["Meat","Bread","Burger"],["Fish","Rice","Sushi"],["Milk","Sugar","Ice Cream"],["Cocoa","Milk","Chocolate"],["Potato","Fire","Fries"],
+["Fruit","Water","Juice"],["Apple","Tree","Fruit"],["Egg","Fire","Omelette"],["Chef","Food","Restaurant"],["Human","Food","Cook"],
+// Technology and culture
+["Electricity","Glass","Screen"],["Computer","Internet","Website"],["Computer","Human","Programmer"],["Phone","Internet","Smartphone"],["Electricity","Metal","Wire"],
+["Robot","Computer","AI"],["AI","Human","Assistant"],["Internet","Social Media","Viral"],["Human","Music","Singer"],["Music","Electricity","Speaker"],
+["Paper","Human","Book"],["Camera","Human","Photo"],["Photo","Internet","Meme"],["Game","Computer","Video Game"],["Video Game","Human","Gamer"],
+["Roblox","Computer","Video Game"],["Minecraft","Human","Builder"],["Computer","Game","Video Game"],["Internet","Computer","Website"],
+// Extra combinations
+["Fire","Wood","Campfire"],["Water","Wood","Boat"],["Boat","Ocean","Ship"],["Ship","Space","Spaceship"],["Metal","Fire","Tool"],
+["Tool","Stone","Axe"],["Axe","Tree","Wood"],["Human","House","Home"],["House","Garden","Suburb"],["Flower","Bee","Honey"],
+["Bee","Flower","Honey"],["Milk","Bacteria","Cheese"],["Cow","Human","Milk"],["Sheep","Human","Wool"],["Wool","Tool","Clothes"],
+["Clothes","Human","Fashion"],["Sand","Ocean","Beach"],["Beach","Sun","Vacation"],["Snow","Human","Snowman"],["Ice","Human","Skating"],
+["Music","Human","Dance"],["Human","Fire","Chef"],["Earth","Seed","Plant"],["Plant","Time","Tree"],["Tree","Time","Forest"],
+["Water","Time","Erosion"],["Stone","Time","Fossil"],["Dinosaur","Time","Fossil"],["Fossil","Earth","Oil"],["Oil","Fire","Fuel"],
+["Fuel","Engine","Car"],["Metal","Wheel","Car"],["Car","Airplane","Transport"],["Human","Computer","Programmer"],["Programmer","Computer","Code"]
+];
+
+// Expanded recipe pack: science, weather, nature, food, technology, fantasy and games.
+const extraRecipeRows = [
+["Cloud","Wind","Breeze"],["Cloud","Cloud","Storm"],["Rain","Wind","Sleet"],["Rain","Cold","Snow"],["Snow","Wind","Blizzard"],["Water","Cold","Ice"],["Ice","Wind","Frost"],["Sun","Cloud","Sunshine"],["Sunshine","Rain","Rainbow"],["Storm","Ocean","Hurricane"],["Hurricane","Ocean","Tsunami"],["Mountain","Snow","Ski Resort"],["River","Mountain","Waterfall"],["Waterfall","River","Lake"],["Lake","Earth","Marsh"],["Marsh","Tree","Mangrove"],["Ocean","Sun","Coral Reef"],["Sand","Water","Beach"],["Beach","Sun","Vacation"],["Earth","Seed","Garden"],
+["Plant","Water","Vegetable"],["Plant","Sun","Photosynthesis"],["Tree","Leaf","Oxygen"],["Oxygen","Fire","Flame"],["Air","Water","Cloud"],["Air","Earth","Dust"],["Dust","Water","Clay"],["Clay","Fire","Pottery"],["Pottery","Human","Vase"],["Stone","Water","Pebble"],["Stone","Pressure","Rock"],["Rock","Lava","Volcano"],["Volcano","Ocean","Island"],["Volcano","Ash","Eruption"],["Ash","Water","Lye"],["Earth","Rain","Mud"],["Mud","Plant","Moss"],["Moss","Rock","Lichen"],["Forest","Rain","Rainforest"],["Rainforest","Animal","Monkey"],
+["Human","Electricity","Scientist"],["Scientist","Computer","Science"],["Science","Energy","Physics"],["Science","Life","Biology"],["Science","Earth","Geology"],["Science","Star","Astronomy"],["Physics","Electricity","Magnetism"],["Water","Electricity","Hydrogen"],["Hydrogen","Oxygen","Water"],["Fire","Air","Carbon Dioxide"],["Carbon Dioxide","Water","Carbonic Acid"],["Sand","Heat","Silicon"],["Silicon","Computer","Microchip"],["Microchip","Phone","Smartphone"],["Computer","Internet","Website"],["Website","Human","Social Network"],["Code","AI","Chatbot"],["AI","Robot","Android"],["Robot","Factory","Automation"],["Electricity","Metal","Circuit"],["Circuit","Computer","Motherboard"],["Camera","Phone","Selfie"],["Photo","Internet","Meme"],["Music","Internet","Streaming"],["Game","Internet","Online Game"],["Online Game","Human","Gamer"],["Gamer","Roblox","Obby"],["Minecraft","Builder","Pixel Art"],["Code","Game","Video Game"],
+["Wheat","Water","Dough"],["Dough","Fire","Bread"],["Milk","Bacteria","Yogurt"],["Milk","Time","Cheese"],["Fruit","Ice","Smoothie"],["Fruit","Sugar","Jam"],["Apple","Dough","Apple Pie"],["Bread","Cheese","Toastie"],["Bread","Meat","Sandwich"],["Tomato","Cheese","Pizza"],["Potato","Fire","Baked Potato"],["Potato","Oil","Fries"],["Rice","Fish","Sushi"],["Meat","Fire","Barbecue"],["Egg","Fire","Omelette"],["Milk","Cocoa","Hot Chocolate"],["Sugar","Water","Syrup"],["Ice","Juice","Slushie"],["Chef","Restaurant","Kitchen"],["Food","Human","Meal"],["Coffee Bean","Water","Coffee"],["Tea Leaf","Water","Tea"],["Honey","Bread","Honey Toast"],["Dough","Cheese","Cheese Bread"],["Chocolate","Milk","Chocolate Milk"],
+["Animal","Water","Dolphin"],["Animal","Sky","Eagle"],["Animal","Snow","Polar Bear"],["Animal","Desert","Camel"],["Animal","Farm","Cow"],["Animal","Grass","Sheep"],["Animal","Night","Owl"],["Bird","Egg","Nest"],["Fish","Water","Aquarium"],["Dog","Human","Friend"],["Cat","House","Kitten"],["Horse","Grass","Pony"],["Bee","Flower","Honey"],["Spider","House","Web"],["Wolf","Forest","Pack"],["Dinosaur","Earth","Fossil"],["Fossil","Museum","Exhibit"],["Seed","Earth","Sprout"],["Sprout","Time","Tree"],["Flower","Bee","Pollination"],["Garden","Water","Greenhouse"],["Greenhouse","Plant","Botany"],["Ocean","Ice","Iceberg"],["Ocean","Moon","Tide"],["River","Ocean","Delta"],
+["Human","Magic","Wizard"],["Wizard","Book","Spellbook"],["Spellbook","Magic","Enchantment"],["Dragon","Fire","Fire Dragon"],["Dragon","Ice","Ice Dragon"],["Dragon","Water","Sea Dragon"],["Knight","Dragon","Dragon Slayer"],["Castle","King","Crown"],["Kingdom","War","Battle"],["Ghost","Night","Nightmare"],["Moon","Night","Werewolf"],["Magic","Mirror","Portal"],["Portal","Space","Dimension"],["Monster","Ocean","Kraken"],["Unicorn","Rainbow","Stardust"],["Phoenix","Ash","Rebirth"],["Vampire","Bat","Darkness"],["Sword","Magic","Enchanted Sword"],["Shield","Metal","Armor"],["Armor","Knight","Paladin"],
+["Wheel","Metal","Machine"],["Machine","Steam","Engine"],["Engine","Wheel","Car"],["Car","Fuel","Road Trip"],["Car","Electricity","Electric Car"],["Airplane","Human","Pilot"],["Boat","Human","Sailor"],["Ship","Ocean","Pirate Ship"],["Rocket","Space","Satellite"],["Satellite","Earth","GPS"],["Train","Metal","Railway"],["Bicycle","Human","Cyclist"],["House","Electricity","Smart Home"],["Home","Garden","Backyard"],["City","Road","Traffic"],["Road","Car","Highway"],["Factory","Smoke","Pollution"],["Pollution","Water","Acid Rain"],["Recycling","Trash","Recycled Material"],["Paper","Tree","Book"],["Book","Human","Writer"],["Writer","Book","Story"],["Story","Magic","Fairy Tale"],["Music","Human","Concert"],["Camera","Human","Photographer"],["Art","Human","Artist"],["Artist","Paint","Painting"],["Paint","Wall","Mural"],["Sport","Ball","Football"],["Basketball","Human","Basketball Player"],["Game","Sport","Esports"],["Esports","Gamer","Pro Gamer"]
+];
+extraRecipeRows.push(
+["Ice","Fire","Cold"],["Sun","Moon","Night"],["Cloud","Sun","Sky"],["Farmer","House","Farm"],["Book","House","Library"],["Library","Human","Museum"],["Metal","Wood","Shield"],["Engine","Space","Rocket"],["Human","Ball","Sport"],["Leather","Air","Ball"],["Animal","Tool","Leather"],["Rainbow","Water","Color"],["Color","Water","Paint"],["Plant","Heat","Coffee Bean"],["Plant","Steam","Tea Leaf"],["Human","House","Home"],["Metal","Wheel","Bicycle"],["Ball","Human","Basketball"],["Wood","Metal","Tool"],["Space","Metal","Satellite"],["Human","Music","Singer"],["Human","Camera","Photographer"],["Human","Paint","Artist"],["Paper","Ink","Book"],["Tree","Fire","Charcoal"]
+);
+
+// Mythos, coffee, memes, fantasy and secret-recipe expansion.
+const mythicRecipeRows = [
+// Cthulhu mythos chain
+["Kraken","Magic","Cthulhu"],["Ocean","Nightmare","Cthulhu"],["Cthulhu","Coffee","Cthulhu Coffee"],["Cthulhu","Latte","Cthulhu Latte"],["Cthulhu Coffee","Milk","Cthulhu Latte"],["Coffee","Milk","Latte"],["Latte","Foam","Cappuccino"],["Coffee","Ice","Iced Coffee"],["Coffee","Sugar","Sweet Coffee"],["Coffee","Chocolate","Mocha"],["Cthulhu","Book","Necronomicon"],["Necronomicon","Magic","Eldritch Magic"],["Necronomicon","Human","Cultist"],["Cultist","Cthulhu","Cthulhu Cult"],["Cthulhu Cult","Ritual","Summoning"],["Summoning","Ocean","Deep One"],["Deep One","Human","Hybrid"],["Cthulhu","Dream","Eldritch Dream"],["Eldritch Dream","Night","Nightmare Realm"],["Cthulhu","Star","Eldritch Star"],["Eldritch Star","Space","Cosmic Horror"],["Cosmic Horror","Monster","Eldritch Abomination"],["Cthulhu","Water","Rising Tide"],["Cthulhu","Tentacle","Tentacle Beast"],["Tentacle Beast","Ocean","Abyssal Horror"],["Cthulhu","Fire","Forbidden Flame"],["Cthulhu","Ice","Frozen Old One"],["Cthulhu","Earth","Sunken City"],["Sunken City","Ocean","R'lyeh"],["R'lyeh","Cthulhu","Sleeping God"],
+// Coffee shop and drinks
+["Coffee Bean","Fire","Roasted Coffee Bean"],["Roasted Coffee Bean","Water","Espresso"],["Espresso","Milk","Latte"],["Espresso","Water","Americano"],["Espresso","Foam","Macchiato"],["Latte","Chocolate","Mocha Latte"],["Latte","Ice","Iced Latte"],["Latte","Caramel","Caramel Latte"],["Coffee","Ice Cream","Coffee Float"],["Coffee","Cookie","Coffee Break"],["Coffee Shop","Human","Barista"],["Barista","Coffee","Coffee Shop"],["Milk","Ice","Milkshake"],["Milkshake","Coffee","Coffee Milkshake"],["Tea","Milk","Milk Tea"],["Tea","Ice","Iced Tea"],["Tea","Sugar","Sweet Tea"],["Chocolate","Ice","Chocolate Ice Cream"],["Coffee","Cream","Whipped Coffee"],["Cthulhu Latte","Chocolate","Abyss Mocha"],
+// Mythical creatures and fantasy
+["Dragon","Moon","Moon Dragon"],["Dragon","Star","Astral Dragon"],["Dragon","Storm","Storm Dragon"],["Dragon","Forest","Forest Dragon"],["Unicorn","Moon","Moon Unicorn"],["Phoenix","Sun","Solar Phoenix"],["Ghost","Water","Drowned Ghost"],["Vampire","Moon","Blood Moon"],["Werewolf","Forest","Dire Wolf"],["Kraken","Storm","Sea Terror"],["Mermaid","Ocean","Siren"],["Siren","Song","Enchanted Song"],["Fairy","Flower","Flower Fairy"],["Fairy","Mushroom","Pixie Ring"],["Wizard","Dragon","Dragon Mage"],["Knight","Magic","Spell Knight"],["Demon","Fire","Hellfire"],["Angel","Light","Archangel"],["Golem","Stone","Stone Guardian"],["Golem","Lava","Magma Golem"],
+// Space, science and strange discoveries
+["Galaxy","Black Hole","Quasar"],["Star","Dust","Nebula"],["Nebula","Star","Protostar"],["Black Hole","Light","Event Horizon"],["Moon","Ocean","Lunar Ocean"],["Alien","Ocean","Aquatic Alien"],["Alien","Coffee","Alien Barista"],["Robot","Coffee","Coffee Bot"],["AI","Dream","Dream AI"],["Time","Portal","Time Portal"],["Dimension","Mirror","Mirror Dimension"],["Void","Light","Void Light"],["Void","Monster","Void Beast"],["Crystal","Magic","Magic Crystal"],["Crystal","Lightning","Thunder Crystal"],["Energy","Crystal","Power Crystal"],["Meteor","Ocean","Meteorite Island"],["Space","Ocean","Space Ocean"],
+// Internet culture and playful meme recipes
+["Meme","Coffee","Coffee Meme"],["Meme","Cthulhu","Cthulhu Meme"],["Cat","Coffee","Cat Cafe"],["Cat Cafe","Magic","Wizard Cat"],["Dog","Internet","Dog Meme"],["Skibidi","Toilet","Skibidi Toilet"],["Skibidi Toilet","Cthulhu","Skibidi Cthulhu"],["Gamer","Coffee","Gamer Fuel"],["Gamer Fuel","Energy","Gaming Energy"],["Minecraft","Coffee","Minecraft Cafe"],["Minecraft","Dragon","Ender Dragon"],["Ender Dragon","Egg","Dragon Egg"],["Obby","Magic","Magic Obby"],["Internet","Meme","Viral Meme"],["Viral Meme","Cthulhu","Cthulhu Viral"],
+// Nature, food and objects
+["Mushroom","Forest","Mushroom Forest"],["Mushroom","Magic","Magic Mushroom"],["Flower","Moon","Moonflower"],["Tree","Lightning","Thunder Tree"],["Ocean","Volcano","Hydrothermal Vent"],["Sand","Glass","Hourglass"],["Ice","Crystal","Ice Crystal"],["Fire","Crystal","Fire Crystal"],["Water","Crystal","Water Crystal"],["Wind","Crystal","Air Crystal"],["Honey","Milk","Honey Milk"],["Bread","Chocolate","Chocolate Bread"],["Apple","Honey","Honey Apple"],["Pizza","Magic","Enchanted Pizza"],["Burger","Fire","Flame Burger"],["Coffee","Bread","Coffee Bun"],["Sugar","Coffee","Coffee Candy"],["Potato","Cheese","Cheesy Fries"],["Fruit","Milk","Fruit Smoothie"],["Ice Cream","Coffee","Affogato"],
+// Extra secrets
+["Cthulhu Latte","Ice","Frozen Cthulhu Latte"],["Cthulhu Latte","Fire","Volcanic Cthulhu Latte"],["Cthulhu Latte","Star","Galactic Cthulhu Latte"],["Cthulhu Latte","Magic","Enchanted Cthulhu Latte"],["Cthulhu Latte","Meme","Cthulhu Latte Meme"],["R'lyeh","Necronomicon","Forbidden City"],["Forbidden City","Star","City Beyond Stars"],["Sleeping God","Dream","Dreaming Cthulhu"],["Dreaming Cthulhu","Coffee","Awakened Cthulhu"],["Deep One","Magic","Deep One Sorcerer"],["Abyssal Horror","Black Hole","Abyssal Singularity"],["Cosmic Horror","Galaxy","Eldritch Galaxy"],["Eldritch Magic","Crystal","Eldritch Crystal"],["Eldritch Crystal","Coffee","Forbidden Espresso"]
+];
+recipeRows.push(...mythicRecipeRows);
+
+recipeRows.push(...extraRecipeRows);
+
+// Massive expansion pack: 120+ extra discoveries across cosmic, nature, fantasy, tech, food and game themes.
+const megaRecipeRows = [
+["Water","Moon","Moonlight"],
+["Moonlight","Forest","Moonlit Forest"],
+["Moonlight","Ocean","Moonlit Sea"],
+["Star","Dust","Stardust"],
+["Stardust","Magic","Wish"],
+["Wish","Star","Shooting Star"],
+["Shooting Star","Ocean","Starfish"],
+["Galaxy","Time","Cosmic Time"],
+["Cosmic Time","Black Hole","Time Loop"],
+["Time Loop","Portal","Chrono Portal"],
+["Universe","Cthulhu","The First Spark"],
+["The First Spark","Time","Origin of Everything"],
+["Fire","Ice","Balance"],
+["Balance","Earth","Nature"],
+["Nature","Time","Evolution"],
+["Evolution","Ocean","Sea Life"],
+["Sea Life","Coral Reef","Coral Kingdom"],
+["Sea Life","Darkness","Anglerfish"],
+["Fish","Lightning","Electric Eel"],
+["Bird","Ocean","Seagull"],
+["Bird","Night","Owl"],
+["Forest","Night","Dark Forest"],
+["Dark Forest","Magic","Enchanted Forest"],
+["Enchanted Forest","Fairy","Fairy Kingdom"],
+["Fairy","Star","Star Fairy"],
+["Flower","Magic","Enchanted Flower"],
+["Tree","Magic","World Tree"],
+["World Tree","Universe","Cosmic Tree"],
+["Water","Glass","Bottle"],
+["Bottle","Message","Message in a Bottle"],
+["Sand","Time","Hourglass"],
+["Hourglass","Magic","Time Sand"],
+["Stone","Magic","Rune"],
+["Rune","Book","Rune Book"],
+["Rune Book","Wizard","Ancient Spell"],
+["Ancient Spell","Dragon","Dragon Magic"],
+["Dragon Magic","Crystal","Dragon Crystal"],
+["Crystal","Ocean","Pearl"],
+["Pearl","Moon","Moon Pearl"],
+["Gold","Magic","Golden Touch"],
+["Golden Touch","King","Golden Crown"],
+["Crown","Magic","Royal Artifact"],
+["Sword","Lightning","Thunder Sword"],
+["Shield","Magic","Magic Shield"],
+["Armor","Dragon","Dragon Armor"],
+["Knight","Star","Star Knight"],
+["Wizard","Time","Time Wizard"],
+["Ghost","Mirror","Mirror Ghost"],
+["Ghost","Forest","Forest Spirit"],
+["Spirit","Wind","Air Spirit"],
+["Spirit","Water","Water Spirit"],
+["Computer","AI","Artificial Intelligence"],
+["Artificial Intelligence","Robot","Android"],
+["Internet","Space","Satellite Network"],
+["Phone","Camera","Digital Camera"],
+["Digital Camera","AI","Smart Camera"],
+["Code","Internet","Cloud Computing"],
+["Cloud Computing","AI","AI Cloud"],
+["Robot","Factory","Robot Factory"],
+["Microchip","Electricity","Processor"],
+["Processor","Computer","Supercomputer"],
+["Supercomputer","Universe","Simulation"],
+["Simulation","Human","Virtual Reality"],
+["Virtual Reality","Game","VR Game"],
+["Game","Magic","Fantasy Game"],
+["Roblox","Obby","Obby Master"],
+["Minecraft","Diamond","Diamond Pickaxe"],
+["Minecraft","Creeper","Creeper"],
+["Creeper","Explosion","Creeper Blast"],
+["Diamond Pickaxe","Stone","Mined Ore"],
+["Mined Ore","Fire","Smelted Metal"],
+["Internet","Meme","Meme Culture"],
+["Meme Culture","Cat","Internet Cat"],
+["Internet Cat","Wizard","Wizard Cat"],
+["Milk","Sugar","Sweet Milk"],
+["Sweet Milk","Ice","Milk Ice"],
+["Coffee","Sugar","Sweet Coffee"],
+["Coffee","Milk","Latte"],
+["Latte","Ice","Iced Latte"],
+["Tea","Honey","Honey Tea"],
+["Tea","Lemon","Lemon Tea"],
+["Water","Lemon","Lemonade"],
+["Lemonade","Ice","Frozen Lemonade"],
+["Fruit","Milk","Fruit Smoothie"],
+["Banana","Milk","Banana Shake"],
+["Apple","Fire","Baked Apple"],
+["Bread","Fire","Toast"],
+["Toast","Cheese","Cheese Toast"],
+["Dough","Tomato","Tomato Pie"],
+["Pizza","Fire","Crispy Pizza"],
+["Chocolate","Sugar","Candy"],
+["Candy","Magic","Magic Candy"],
+["Ice Cream","Star","Galaxy Ice Cream"],
+["Coffee","Cthulhu","Cthulhu Coffee"],
+["Cthulhu Coffee","Ice","Iced Cthulhu Coffee"],
+["Cthulhu Latte","Star","Galactic Cthulhu Latte"],
+["Desert","Wind","Sandstorm"],
+["Sandstorm","Lightning","Glass Storm"],
+["Ocean","Storm","Maelstrom"],
+["Maelstrom","Kraken","Sea Monster"],
+["Volcano","Ice","Obsidian"],
+["Obsidian","Magic","Shadow Crystal"],
+["Shadow Crystal","Darkness","Dark Crystal"],
+["Dark Crystal","Star","Dark Star"],
+["Dark Star","Black Hole","Void Star"],
+["Void Star","Cthulhu","Eldritch Star"],
+["Mountain","Cloud","Sky Mountain"],
+["Sky Mountain","Dragon","Dragon Peak"],
+["Snow","Sun","Melting Snow"],
+["Iceberg","Ship","Shipwreck"],
+["Shipwreck","Treasure","Sunken Treasure"],
+["Treasure","Map","Treasure Map"],
+["Treasure Map","Pirate","Pirate Legend"],
+["Jungle","Temple","Lost Temple"],
+["Lost Temple","Rune","Ancient Temple"],
+["Ancient Temple","Cthulhu","Forgotten Shrine"],
+["Forgotten Shrine","Necronomicon","Eldritch Shrine"],
+["Human","Dream","Dreamer"],
+["Dreamer","Star","Dream Star"],
+["Dream","Magic","Dream Realm"],
+["Dream Realm","Nightmare","Nightmare World"],
+["Nightmare World","Cthulhu","Cthulhu Dimension"],
+["Portal","Mirror","Mirror Portal"],
+["Mirror Portal","Time","Time Gate"],
+["Time Gate","Universe","Multiverse"],
+["Multiverse","Black Hole","Omniverse"],
+["Omniverse","The First Spark","The First Creator"]
+];
+recipeRows.push(...megaRecipeRows);
+
+// TRANSCENDENT EXPANSION: a large set of extra discoverable combinations.
+const transcendentRecipeRows = [
+["Water","Wind","Mist"],["Mist","Cold","Fog"],["Fog","Forest","Foggy Forest"],["Rain","Cold","Sleet"],["Snow","Wind","Blizzard"],["Ice","Sun","Melting Ice"],["Melting Ice","Mountain","Glacier"],["River","Mountain","Waterfall"],["River","Forest","Stream"],["Stream","Stone","Rapids"],["Ocean","Sun","Evaporation"],["Evaporation","Sky","Cloud"],["Cloud","Cold","Hail"],["Lightning","Storm","Thunderstorm"],["Thunderstorm","Ocean","Sea Storm"],
+["Earth","Sun","Desert"],["Desert","Wind","Sandstorm"],["Desert","Water","Oasis"],["Oasis","Palm","Palm Grove"],["Forest","Rain","Rainforest"],["Rainforest","River","Jungle River"],["Jungle","Animal","Wildlife"],["Wildlife","Forest","Nature Reserve"],["Seed","Water","Plant"],["Soil","Seed","Garden"],["Garden","Flower","Flower Bed"],["Flower Bed","Bee","Pollinator Garden"],["Tree","Bird","Bird Nest"],["Tree","Fruit","Orchard"],["Orchard","Farmer","Harvest"],
+["Fire","Metal","Forge"],["Forge","Sword","Master Sword"],["Forge","Gold","Golden Armor"],["Metal","Electricity","Electromagnet"],["Silicon","Computer","Microprocessor"],["Microprocessor","AI","Neural Chip"],["Neural Chip","Robot","Android"],["Robot","Human","Cyborg"],["Internet","Computer","Cloud Computing"],["Cloud Computing","AI","AI Assistant"],["AI Assistant","Robot","Helper Bot"],["Code","Game","Game Engine"],["Game Engine","Pixel Art","Pixel Game"],["Pixel Game","Internet","Online World"],["Virtual Reality","Game","VR Adventure"],
+["Space","Star","Solar System"],["Solar System","Planet","Planetary System"],["Planet","Ocean","Water World"],["Planet","Forest","Jungle Planet"],["Star","Cloud","Nebula"],["Nebula","Gravity","Protostar"],["Protostar","Time","Star"],["Galaxy","Galaxy","Galaxy Cluster"],["Galaxy Cluster","Universe","Cosmos"],["Cosmos","Black Hole","Singularity"],["Black Hole","Time","Time Dilation"],["Time Dilation","Space","Warp Drive"],["Warp Drive","Spaceship","Starship"],["Starship","Alien","First Contact"],["First Contact","Human","Alliance"],
+["Moon","Water","Moon Sea"],["Moon","Dust","Moon Dust"],["Moon Dust","Rocket","Moon Base"],["Mars","Water","Terraforming"],["Terraforming","Plant","Green Mars"],["Alien","Technology","Alien Technology"],["Alien Technology","Crystal","Power Core"],["Meteor","Fire","Meteor Shower"],["Comet","Sun","Solar Wind"],["Solar Wind","Earth","Aurora"],["Aurora","Night","Northern Lights"],
+["Magic","Water","Water Magic"],["Magic","Fire","Fire Magic"],["Magic","Earth","Earth Magic"],["Magic","Wind","Air Magic"],["Water Magic","Crystal","Tide Crystal"],["Fire Magic","Crystal","Flame Crystal"],["Earth Magic","Crystal","Terra Crystal"],["Air Magic","Crystal","Sky Crystal"],["Wizard","Staff","Magic Staff"],["Magic Staff","Star","Astral Staff"],["Spellbook","Dragon","Dragon Grimoire"],["Fairy","Moon","Moon Fairy"],["Unicorn","Crystal","Crystal Unicorn"],["Phoenix","Star","Celestial Phoenix"],["Dragon","Storm","Tempest Dragon"],["Kraken","Abyss","Abyss Kraken"],["Ghost","Crystal","Spirit Crystal"],["Spirit Crystal","Magic","Soul Gem"],
+["Cthulhu","Universe","Eternal Dreamer"],["Eternal Dreamer","Time","Timeless One"],["Timeless One","Omniverse","Beyond the Omniverse"],["The First Creator","Transcendence","Transcendent Creator"],["The First Spark","Infinity","Infinite Spark"],["Infinite Spark","Cosmos","Cosmic Origin"],["Cosmic Origin","The First Creator","Absolute Origin"],["Absolute Origin","Beyond the Omniverse","Transcendent Reality"],
+["Wheat","Water","Flour"],["Flour","Water","Dough"],["Dough","Fire","Bread"],["Bread","Cheese","Cheese Sandwich"],["Tomato","Cheese","Caprese"],["Bread","Tomato","Bruschetta"],["Potato","Fire","Baked Potato"],["Potato","Cheese","Cheesy Fries"],["Apple","Dough","Apple Pie"],["Fruit","Ice","Fruit Popsicle"],["Milk","Chocolate","Chocolate Milk"],["Coffee","Ice","Iced Coffee"],["Coffee","Milk","Café Latte"],["Tea","Lemon","Lemon Tea"],["Honey","Tea","Honey Tea"],["Sugar","Fruit","Candy"],["Candy","Magic","Magic Candy"],["Pizza","Fire","Crispy Pizza"],["Burger","Cheese","Cheeseburger"],["Rice","Fish","Sushi"],
+["Human","Music","Musician"],["Musician","Stage","Performer"],["Camera","Light","Photography"],["Photography","Internet","Photo Sharing"],["Book","Knowledge","Encyclopedia"],["School","Science","University"],["University","Research","Discovery"],["Art","Technology","Digital Art"],["Digital Art","AI","AI Artwork"],["Game","Friend","Multiplayer"],["Multiplayer","Internet","Online Multiplayer"],["Obby","Checkpoint","Checkpoint Obby"],["Minecraft","Diamond","Diamond Pickaxe"],["Creeper","Lightning","Charged Creeper"],
+["Ocean","Volcano","Underwater Volcano"],["Underwater Volcano","Stone","Pumice"],["Mountain","Snow","Snow Peak"],["Cave","Crystal","Crystal Cave"],["Crystal Cave","Dragon","Dragon Lair"],["Desert","Temple","Desert Temple"],["Jungle","Temple","Jungle Temple"],["Treasure","Map","Treasure Map"],["Treasure Map","Island","Treasure Island"],["Ship","Storm","Shipwreck"],["Shipwreck","Treasure","Sunken Treasure"],
+["Time","Book","History"],["History","Human","Civilization"],["Civilization","Technology","Future City"],["Future City","AI","Smart Civilization"],["Dream","Space","Dream Cosmos"],["Dream Cosmos","Magic","Dream Dimension"],["Mirror","Universe","Mirror Universe"],["Mirror Universe","Black Hole","Fractured Reality"],["Fractured Reality","The First Spark","Reality Core"],["Reality Core","Transcendence","Transcendent Core"]
+];
+recipeRows.push(...transcendentRecipeRows);
+
+// Four additional Transcendent discoveries: six existing + these four = ten total.
+const finalTranscendentRows = [
+  ["The First Creator","Eternal Dreamer","Eternal Architect"],
+  ["Beyond the Omniverse","Infinite Spark","Infinity Sovereign"],
+  ["Transcendent Creator","Absolute Origin","Omniversal Crown"],
+  ["Transcendent Reality","Transcendent Core","The Last Equation"]
+];
+recipeRows.push(...finalTranscendentRows);
+
+const recipes = new Map();
+for(const [a,b,result] of recipeRows){recipes.set([a,b].sort().join("|"),result);}
+
+const emojiMap = {
+Water:"💧",Fire:"🔥",Earth:"🌍",Wind:"🌬️",Steam:"☁️",Plant:"🌱",Lava:"🌋",Smoke:"💨",Ice:"🧊",Dust:"🌫️",Tree:"🌳",Swamp:"🐊",Snow:"❄️",Stone:"🪨",Metal:"⚙️",Sand:"🏖️",Glass:"🪟",Dune:"🏜️",Ash:"🩶",Fruit:"🍎",Leaf:"🍃",Flower:"🌸",Perfume:"🌺",Mud:"🟤",Brick:"🧱",Wall:"🧱",Sword:"⚔️",Rust:"🟠",Airplane:"✈️",Cloud:"☁️",Rain:"🌧️",Rainbow:"🌈",Lightning:"⚡",Electricity:"🔌",Computer:"💻",Robot:"🤖",Human:"🧑",Fish:"🐟",Shark:"🦈",Bird:"🐦",Eagle:"🦅",Phoenix:"🔥",Forest:"🌲",Wildfire:"🔥",Ocean:"🌊",Island:"🏝️",Wave:"🌊",Energy:"✨",Mountain:"⛰️",Tornado:"🌪️",Power:"🔋",Family:"👨‍👩‍👧",School:"🏫",Hourglass:"⌛",Internet:"🌐","Social Media":"📱",Cyborg:"🦾",Moon:"🌙",Sun:"☀️",Sunflower:"🌻",Desert:"🏜️",Glacier:"🧊",Storm:"⛈️",Salt:"🧂",Tool:"🔨",Wood:"🪵",Campfire:"🏕️",House:"🏠",Magnet:"🧲",Superhero:"🦸",Space:"🚀",Star:"⭐",Galaxy:"🌌",Universe:"🌌",Planet:"🪐","Solar System":"☀️","Black Hole":"⚫",Singularity:"🌀",Eclipse:"🌘",Alien:"👽",UFO:"🛸","Lunar Base":"🌕",Comet:"☄️",Meteor:"☄️",Crater:"🌑",Life:"🧬",Bacteria:"🦠",Animal:"🐾",Dinosaur:"🦖",Lizard:"🦎",Egg:"🥚",Whale:"🐋",Coral:"🪸",Reef:"🪸",Snake:"🐍",Horse:"🐎",Werewolf:"🐺",Bat:"🦇",Vampire:"🧛",Spider:"🕷️",Spiderweb:"🕸️",Pet:"🐾",Dog:"🐶",Cat:"🐱",Magic:"✨",Wizard:"🧙",Unicorn:"🦄",Potion:"🧪",Spell:"📜",Witch:"🧙‍♀️",Dragon:"🐉",Kraken:"🐙",Knight:"🛡️",King:"👑",Kingdom:"🏰",Empire:"🏛️",Ghost:"👻","Haunted House":"🏚️",Death:"💀",Rebirth:"🌱",Pressure:"⬇️",Diamond:"💎",Coal:"🪨",Ore:"⛏️",Gold:"🥇",Coin:"🪙",Jewelry:"💍",Ruby:"❤️",Gem:"💎",Obsidian:"⬛",Blade:"🗡️",Paper:"📄",Book:"📖",Silver:"🥈",Mirror:"🪞",Hurricane:"🌀",Tsunami:"🌊",Sandstorm:"🌪️",Jungle:"🌴",Blizzard:"🌨️",Iceberg:"🧊",River:"🏞️",Canyon:"🏜️",Delta:"🔱",Evaporation:"♨️",Dough:"🥣",Bread:"🍞",Wheat:"🌾",Cheese:"🧀",Sandwich:"🥪",Tomato:"🍅",Pizza:"🍕",Meat:"🥩",Burger:"🍔",Rice:"🍚",Sushi:"🍣","Ice Cream":"🍦",Milk:"🥛",Sugar:"🍬",Cocoa:"🍫",Chocolate:"🍫",Potato:"🥔",Fries:"🍟",Juice:"🧃",Apple:"🍎",Omelette:"🍳",Chef:"👨‍🍳",Food:"🍽️",Restaurant:"🍴",Screen:"🖥️",Website:"🌐",Programmer:"👨‍💻",Phone:"📱",Smartphone:"📱",Wire:"〰️",AI:"🤖",Assistant:"🧠",Viral:"📈",Music:"🎵",Singer:"🎤",Speaker:"🔊",Camera:"📷",Photo:"🖼️",Meme:"😂",Game:"🎮","Video Game":"🕹️",Gamer:"🎮",Roblox:"🎮",Minecraft:"⛏️",Builder:"🧱",Boat:"⛵",Ship:"🚢",Spaceship:"🚀",Axe:"🪓",Home:"🏡",Garden:"🌷",Suburb:"🏘️",Bee:"🐝",Honey:"🍯",Cow:"🐄",Sheep:"🐑",Wool:"🧶",Clothes:"👕",Fashion:"👗",Beach:"🏖️",Vacation:"🏝️",Snowman:"⛄",Skating:"⛸️",Dance:"💃",Seed:"🌰",Erosion:"🏞️",Fossil:"🦴",Oil:"🛢️",Fuel:"⛽",Car:"🚗",Transport:"🚦",Code:"💻"
+};
+
+Object.assign(emojiMap,{Breeze:"🍃",Sleet:"🌨️",Frost:"🥶",Sunshine:"🌞","Ski Resort":"🎿",Waterfall:"🏞️",Lake:"🏞️",Marsh:"🐸",Mangrove:"🌴","Coral Reef":"🪸",Beach:"🏖️",Garden:"🪴",Vegetable:"🥕",Photosynthesis:"🌿",Oxygen:"🫧",Clay:"🟤",Pottery:"🏺",Vase:"🏺",Pebble:"🪨",Rock:"🪨",Eruption:"🌋",Lye:"🧪",Moss:"🌿",Lichen:"🌱",Rainforest:"🌴",Monkey:"🐒",Scientist:"🥼",Science:"🔬",Physics:"⚛️",Biology:"🧬",Geology:"🪨",Astronomy:"🔭",Magnetism:"🧲",Hydrogen:"⚗️","Carbon Dioxide":"💨","Carbonic Acid":"🧪",Silicon:"💠",Microchip:"🔳",Smartphone:"📱",SocialNetwork:"🌐",Chatbot:"🤖",Android:"🤖",Factory:"🏭",Automation:"⚙️",Circuit:"🔌",Motherboard:"🖥️",Selfie:"🤳",Streaming:"📺","Online Game":"🌐",Obby:"🧱","Pixel Art":"👾",Vegetable:"🥕",Yogurt:"🥣",Smoothie:"🥤",Jam:"🍓","Apple Pie":"🥧",Toastie:"🥪", "Baked Potato":"🥔",Barbecue:"🍖","Hot Chocolate":"☕",Syrup:"🍯",Slushie:"🥤",Kitchen:"🍳",Meal:"🍽️",Coffee:"☕",Tea:"🍵","Honey Toast":"🍞","Cheese Bread":"🧀","Chocolate Milk":"🥛",Dolphin:"🐬","Polar Bear":"🐻‍❄️",Camel:"🐫",Owl:"🦉",Nest:"🪺",Aquarium:"🐠",Friend:"🤝",Kitten:"🐱",Pony:"🐴",Web:"🕸️",Pack:"🐺",Museum:"🏛️",Exhibit:"🖼️",Sprout:"🌱",Pollination:"🐝",Greenhouse:"🏡",Botany:"🌱","Fire Dragon":"🐉","Ice Dragon":"🐲","Sea Dragon":"🐉", "Dragon Slayer":"⚔️",Crown:"👑",Battle:"⚔️",Nightmare:"🌙",Spellbook:"📕",Enchantment:"✨",Darkness:"🌑", "Enchanted Sword":"🗡️",Shield:"🛡️",Armor:"🛡️",Paladin:"🛡️",Machine:"⚙️","Road Trip":"🚙","Electric Car":"🚙",Pilot:"👨‍✈️",Sailor:"⚓","Pirate Ship":"🏴‍☠️",Rocket:"🚀",Satellite:"🛰️",GPS:"📍",Train:"🚆",Railway:"🚆",Bicycle:"🚲",Cyclist:"🚴","Smart Home":"🏠",Backyard:"🌳",City:"🏙️",Traffic:"🚦",Road:"🛣️",Highway:"🛣️",Pollution:"🏭","Acid Rain":"🌧️",Recycling:"♻️",Trash:"🗑️","Recycled Material":"♻️",Writer:"✍️",Story:"📖","Fairy Tale":"🧚",Concert:"🎤",Photographer:"📸",Art:"🎨",Artist:"🧑‍🎨",Paint:"🖌️",Painting:"🖼️",Mural:"🎨",Sport:"🏅",Ball:"⚽",Football:"⚽",Basketball:"🏀","Basketball Player":"🏀",Esports:"🎮","Pro Gamer":"🏆","Coffee Bean":"🫘","Tea Leaf":"🍃",Air:"💨",Cold:"🥶",Heat:"🌡️",Time:"⌛",Pressure:"⬇️",Life:"🧬",War:"⚔️",Trash:"🗑️",Recycling:"♻️",Rocket:"🚀",Art:"🎨"});
+
+Object.assign(emojiMap,{"The First Spark":"🌠","Origin of Everything":"✨","The First Creator":"👑",Omniverse:"♾️",Moonlight:"🌙","Moonlit Forest":"🌲","Moonlit Sea":"🌊",Stardust:"💫",Wish:"⭐","Shooting Star":"☄️",Starfish:"⭐","Cosmic Time":"⌛","Time Loop":"🔁","Chrono Portal":"🌀",Balance:"⚖️",Nature:"🌿",Evolution:"🧬","Sea Life":"🐠","Coral Kingdom":"🪸",Anglerfish:"🐟","Electric Eel":"⚡",Seagull:"🕊️","Dark Forest":"🌑","Enchanted Forest":"🌳","Fairy Kingdom":"🧚","Star Fairy":"✨","Enchanted Flower":"🌺","World Tree":"🌳","Cosmic Tree":"🌌",Bottle:"🍾","Message in a Bottle":"📜","Time Sand":"⌛",Rune:"🔮","Rune Book":"📖","Ancient Spell":"📜","Dragon Magic":"🐉","Dragon Crystal":"💎",Pearl:"🦪","Moon Pearl":"🌙","Golden Touch":"✨","Golden Crown":"👑","Royal Artifact":"🏆","Thunder Sword":"⚔️","Magic Shield":"🛡️","Dragon Armor":"🐉","Star Knight":"🌟","Time Wizard":"🧙","Mirror Ghost":"👻","Forest Spirit":"🌳","Spirit":"👻","Air Spirit":"🌬️","Water Spirit":"💧","Artificial Intelligence":"🤖","Satellite Network":"🛰️","Digital Camera":"📷","Smart Camera":"📸","Cloud Computing":"☁️","AI Cloud":"🧠","Robot Factory":"🏭",Processor:"💻",Supercomputer:"🖥️",Simulation:"🌀","Virtual Reality":"🥽","VR Game":"🎮","Fantasy Game":"🧙","Obby Master":"🏆","Diamond Pickaxe":"⛏️",Creeper:"🟩","Creeper Blast":"💥","Mined Ore":"⛏️","Smelted Metal":"⚙️","Meme Culture":"😂","Internet Cat":"🐱","Sweet Milk":"🥛","Milk Ice":"🍦","Honey Tea":"🍯","Lemon Tea":"🍋",Lemon:"🍋",Lemonade:"🍋","Frozen Lemonade":"🧊","Banana":"🍌","Banana Shake":"🥤","Baked Apple":"🍎",Toast:"🍞","Cheese Toast":"🧀","Tomato Pie":"🥧","Crispy Pizza":"🍕",Candy:"🍬","Magic Candy":"🍭","Galaxy Ice Cream":"🍦","Iced Cthulhu Coffee":"🧋","Sandstorm":"🌪️","Glass Storm":"🌩️",Maelstrom:"🌀","Sea Monster":"🦑",Obsidian:"⬛","Shadow Crystal":"💎","Dark Crystal":"🌑","Dark Star":"🌟","Void Star":"🕳️","Sky Mountain":"⛰️","Dragon Peak":"🐉","Melting Snow":"💧",Shipwreck:"🚢","Sunken Treasure":"💰","Treasure Map":"🗺️","Pirate Legend":"🏴‍☠️",Jungle:"🌴",Temple:"🏛️","Lost Temple":"🏛️","Ancient Temple":"🏛️","Forgotten Shrine":"🛕","Eldritch Shrine":"🌀",Dreamer:"💭","Dream Star":"⭐","Dream Realm":"🌌","Nightmare World":"🌑","Cthulhu Dimension":"🌀","Mirror Portal":"🪞","Time Gate":"⌛",Multiverse:"♾️" ,Cthulhu:"🐙","Cthulhu Coffee":"☕","Cthulhu Latte":"🧋",Latte:"☕",Espresso:"☕",Americano:"☕",Cappuccino:"☕",Macchiato:"☕",Mocha:"🍫","Mocha Latte":"🍫","Iced Latte":"🧋","Caramel Latte":"☕","Coffee Shop":"🏪",Barista:"🧑‍🍳",Necronomicon:"📕","Eldritch Magic":"🌀",Cultist:"🕯️","Cthulhu Cult":"🕯️",Ritual:"🔮",Summoning:"🌀","Deep One":"🐟",Hybrid:"🧬","Eldritch Dream":"🌌","Nightmare Realm":"🌑","Eldritch Star":"🌟","Cosmic Horror":"👁️","Eldritch Abomination":"👾","Tentacle Beast":"🐙","Abyssal Horror":"🦑","Sunken City":"🏚️","R'lyeh":"🏛️","Sleeping God":"💤","Abyss Mocha":"☕","Skibidi Cthulhu":"🌀","Ender Dragon":"🐉","Dragon Egg":"🥚","Wizard Cat":"🐈‍⬛","Coffee Bot":"🤖","Void Beast":"👾","Forbidden Espresso":"☕"});
+
+let discovered = new Set(starter);
+let firstDiscoveries = new Set();
+let workspaceItems = [];
+let nextId = 1;
+let selectedId = null;
+let toastTimer;
+let totalPlayMs = 0;
+let sessionStartedAt = Date.now();
+let unlockedBadges = new Set();
+let badgeToastSeen = new Set();
+
+try{
+ const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
+ if(saved?.discovered) discovered=new Set([...starter,...saved.discovered]);
+ if(saved?.firstDiscoveries) firstDiscoveries=new Set(saved.firstDiscoveries);
+ if(Array.isArray(saved?.workspaceItems)) workspaceItems=saved.workspaceItems;
+ if(Number.isFinite(saved?.nextId)) nextId=saved.nextId;
+ if(Number.isFinite(saved?.totalPlayMs)) totalPlayMs=saved.totalPlayMs;
+ if(Array.isArray(saved?.unlockedBadges)) unlockedBadges=new Set(saved.unlockedBadges);
+}catch(err){console.warn("Save could not be loaded",err);}
+
+const $=id=>document.getElementById(id);
+function icon(name){return emojiMap[name]||"✨";}
+function currentPlayMs(){return totalPlayMs+(document.hidden?0:Date.now()-sessionStartedAt);}
+function save(){
+ try{localStorage.setItem(SAVE_KEY,JSON.stringify({discovered:[...discovered],firstDiscoveries:[...firstDiscoveries],workspaceItems,nextId,totalPlayMs:currentPlayMs(),unlockedBadges:[...unlockedBadges]}));queueCloudSave();}
+ catch(err){showToast("Could not save progress in this browser.");}
+}
+function showToast(html){
+ const t=$("toast");t.innerHTML=html;t.style.display="block";
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display="none",2500);
+}
+const mythicNames=new Set(["The First Spark","Origin of Everything","The First Creator","Omniverse","Eternal Dreamer","Timeless One","Beyond the Omniverse","Infinite Spark","Cosmic Origin","Absolute Origin","Transcendent Reality","Reality Core"]);
+const transcendentNames=new Set(["The First Creator","Beyond the Omniverse","Transcendent Creator","Transcendent Reality","Transcendent Core","Absolute Origin","Eternal Architect","Infinity Sovereign","Omniversal Crown","The Last Equation"]);
+Object.assign(emojiMap,{"Eternal Architect":"🏛️","Infinity Sovereign":"♾️","Omniversal Crown":"👑","The Last Equation":"🔮"});
+const legendaryNames=new Set(["Universe","Singularity","Phoenix","Dragon","Black Hole","Cthulhu","Sleeping God","Cthulhu Latte","Eldritch Galaxy","Celestial Phoenix","Tempest Dragon","Abyss Kraken","Mirror Universe","Cosmos","Reality Core"]);
+const epicNames=new Set(["Phoenix","Dragon","Kraken","Black Hole","Universe","Singularity","Dimension","Fire Dragon","Ice Dragon","Sea Dragon","Cthulhu","R'lyeh","Cosmic Horror","Eldritch Abomination","Moon Dragon","Astral Dragon","Storm Dragon","Forest Dragon","Crystal Unicorn","Dragon Lair","Fractured Reality"]);
+const rareNames=new Set(["Phoenix","Dragon","Unicorn","Kraken","Black Hole","Universe","Galaxy","Superhero","Wizard","Vampire","Werewolf","Fire Dragon","Ice Dragon","Sea Dragon","Dimension","Singularity","Enchanted Sword","Paladin","Cthulhu","Deep One","Necronomicon","Aurora","Northern Lights","Crystal Cave","Treasure Island","Charged Creeper","Moon Fairy","Soul Gem","Warp Drive","Starship"]);
+const uncommonNames=new Set(["Steam","Plant","Lava","Smoke","Ice","Dust","Tree","Swamp","Snow","Stone","Metal","Sand","Glass","Cloud","Rain","Rainbow","Lightning","Electricity","Computer","Robot","Human","Fish","Bird","Forest","Ocean","Island","Wave","Energy","Mountain","Tornado","Power","Moonlight","Stardust","Mist","Fog","Oasis","Waterfall","Flour","Dough","Android","Cyborg"]);
+const infiniteNames=new Set(["Infinite Sovereign","Infinity Eternal","Infinite Spark"]);
+const omniversalNames=new Set(["Omniversal Crown","Omniverse Heart"]);
+const absoluteNames=new Set(["Absolute Origin","Absolute Reality"]);
+const unrealNames=new Set(["The Last Equation"]);
+function rarity(name){if(unrealNames.has(name))return "Unreal";if(absoluteNames.has(name))return "Absolute";if(omniversalNames.has(name))return "Omniversal";if(infiniteNames.has(name))return "Infinite";if(transcendentNames.has(name))return "Transcendent";if(mythicNames.has(name))return "Mythic";if(legendaryNames.has(name))return "Legendary";if(epicNames.has(name))return "Epic";if(rareNames.has(name))return "Rare";if(uncommonNames.has(name)||name.length>12)return "Uncommon";return "Common";}
+function rarityHTML(name){const r=rarity(name);return `<span class="rarity ${r}">${r}</span>`;}
+
+function saveProfile(){localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));queueCloudSave();}
+function cloudPayload(){return {name:profile.name,prefix:profile.prefix||"",discovered:[...discovered],firstDiscoveries:[...firstDiscoveries],workspaceItems,nextId,totalPlayMs:currentPlayMs(),unlockedBadges:[...unlockedBadges],updatedAt:firebase.firestore.FieldValue.serverTimestamp()};}
+function queueCloudSave(){
+ if(!firebaseUser)return;
+ clearTimeout(cloudSaveTimer);
+ cloudSaveTimer=setTimeout(async()=>{
+  try{await db.collection("players").doc(firebaseUser.uid).set(cloudPayload(),{merge:true});cloudReady=true;setAuthStatus("☁️ Cloud save connected.");}
+  catch(err){cloudReady=false;console.warn("Cloud save blocked until Firestore Rules are configured:",err.code||err.message);setAuthStatus("Account signed in, but cloud saving is blocked by Firestore Rules. Your progress is still saved on this device.");}
+ },700);
+}
+function setAuthStatus(message){const el=$("authStatus");if(el)el.textContent=message;}
+async function reserveNameAndCreateProfile(user,name){
+ const key=name.toLowerCase();
+ await db.runTransaction(async tx=>{
+  const nameRef=db.collection("usernames").doc(key);
+  const snap=await tx.get(nameRef);
+  if(snap.exists)throw new Error("That player name is already taken.");
+  tx.set(nameRef,{uid:user.uid,name:name,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  tx.set(db.collection("players").doc(user.uid),{name,prefix:"",discovered:[...starter],firstDiscoveries:[],workspaceItems:[],nextId:1,totalPlayMs:0,unlockedBadges:[],createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+ });
+}
+async function loadCloudProfile(user){
+ try{
+  const snap=await db.collection("players").doc(user.uid).get();
+  if(!snap.exists){setAuthStatus("Signed in. Firestore Rules currently prevent loading your cloud profile.");return;}
+  const d=snap.data();
+  profile={...profile,name:d.name||profile.name,prefix:d.prefix||""};saveProfileLocalOnly();
+  if(Array.isArray(d.discovered))discovered=new Set([...starter,...d.discovered]);
+  if(Array.isArray(d.firstDiscoveries))firstDiscoveries=new Set(d.firstDiscoveries);
+  if(Array.isArray(d.workspaceItems))workspaceItems=d.workspaceItems;
+  if(Number.isFinite(d.nextId))nextId=d.nextId;
+  if(Number.isFinite(d.totalPlayMs))totalPlayMs=d.totalPlayMs;
+  if(Array.isArray(d.unlockedBadges))unlockedBadges=new Set(d.unlockedBadges);
+  localStorage.setItem(SAVE_KEY,JSON.stringify({discovered:[...discovered],firstDiscoveries:[...firstDiscoveries],workspaceItems,nextId,totalPlayMs,unlockedBadges:[...unlockedBadges]}));
+  setAuthStatus("☁️ Cloud profile loaded.");renderElements();renderWorkspace();
+ }catch(err){console.warn("Cloud profile unavailable:",err.code||err.message);setAuthStatus("Signed in, but Firestore Rules block cloud profile access. Local progress remains available.");}
+}
+function saveProfileLocalOnly(){localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));}
+function roleOf(name){if(name===OWNER_NAME&&profile.ownerUnlocked===true)return "OWNER";return (profile.admins||[]).includes(name)?"ADMIN":"PLAYER";}
+function allRecipeElements(){const all=new Set(starter);for(const [a,b,c] of recipeRows){all.add(a);all.add(b);all.add(c);}return all;}
+function openCommandCenter(){ $("commandModal").style.display="flex"; $("signedPlayer").textContent=`Signed in as ${profile.name} · ${roleOf(profile.name)}${profile.prefix?" · "+profile.prefix:""}`; $("commandInput").focus(); }
+function commandHelp(){return `PLAYER: /inventory (/inv), /inventory clear (/ic), /profile (/prof), /leaderboard (/lb), /raritytop (/rt), /help (/h)\nOWNER: /admin add [name] (/aa), /admin remove [name] (/ar), /admin list (/al), /player info [name] (/pi), /player ban [name] (/pb), /player unban [name] (/pu), /ipban [name] (/ib), /ipunban [name] (/iub), /give [name] [element] (/g), /giveall [name] (/ga), /clear [name] (/cl), /rank set [name] [rank] (/rs), /rank remove [name] (/rr)\nTROLL: /troll unlock [key], /troll open (/to), /troll remove [name] [element] (/tr), /troll clear [name] (/tc), /troll prefix [name] [text] (/tp), /troll unprefix [name] (/tup), /troll reset [name] (/treset)\nPREFIX: /prefix give [name] [text] (/pg), /prefix remove [name] (/pr), /prefix list (/pl), /prefix duration [name] [time] (/pd), /myprefix [text] (/mp), /myprefix reset (/mpr)\nSECURITY: /security lock (/sl), /security unlock (/su).\nNote: global accounts, bans, admin roles and unique names require Firebase backend setup.`;}
+function runInfCommand(raw){
+ const out=$("commandOutput"); const parts=raw.trim().split(/\s+/); const cmd=(parts.shift()||"").toLowerCase(); const role=roleOf(profile.name); const isOwner=role==="OWNER",isAdmin=role==="ADMIN"; const needOwner=()=>{if(!isOwner)throw Error("OWNER permission required.");}; const needTroll=()=>{if(!isOwner&&!isAdmin)throw Error("ADMIN or OWNER permission required.");if(!trollKeyUnlocked)throw Error("Unlock Troll Panel first: /troll unlock [key].");}; const target=()=>parts.shift();
+ try{
+ let msg="";
+ if(cmd==="/owner"&&parts[0]==="unlock"){parts.shift();if(profile.name!==OWNER_NAME)throw Error("Only the configured owner account can unlock OWNER role.");if(parts.join(" ")!==DEMO_OWNER_KEY)throw Error("Incorrect demo owner key.");profile.ownerUnlocked=true;msg="OWNER role unlocked on this device. This demo key is visible in the HTML and is not secure for a public site.";}
+ else if(["/help","/h","/owner","/oh","/adminhelp","/ah"].includes(cmd)){msg=commandHelp();}
+ else if((cmd==="/inventory"&&parts[0]==="clear")||["/inventoryclear","/ic"].includes(cmd)){if(!confirm("Clear your discovered inventory? This cannot be undone."))return;discovered=new Set(starter);firstDiscoveries.clear();save();renderElements();msg="Your local inventory has been reset.";}
+ else if(["/inventory","/inv"].includes(cmd)){msg=`Your inventory: ${discovered.size} discovered elements.`;}
+ else if(["/profile","/prof"].includes(cmd)){msg=`Name: ${profile.name}\nRole: ${role}\nPrefix: ${profile.prefix||"(none)"}\nElements: ${discovered.size}`;}
+ else if(["/leaderboard","/lb"].includes(cmd)){msg="Opening leaderboard.";$("leaderboardModal").style.display="flex";renderLeaderboard("discoveries");}
+ else if(["/raritytop","/rt"].includes(cmd)){const limits={Transcendent:10,Infinite:7,Omniversal:5,Absolute:3,Unreal:1};msg="RARITY TOP (local preview)\n"+Object.entries(limits).map(([r,n])=>`${r}: maximum ${n} worldwide`).join("\n")+"\nWorldwide claims activate only after Firebase backend is configured.";}
+ else if(["/admin","/aa","/ar","/al"].includes(cmd)||cmd==="/rank"||["/rs","/rr"].includes(cmd)||["/give","/g","/giveall","/ga","/clear","/cl","/player","/pb","/pu","/ipban","/ib","/ipunban","/iub"].includes(cmd)){
+  needOwner(); let sub=cmd==="/admin"||cmd==="/rank"||cmd==="/player"?parts.shift():cmd;
+  if(sub==="add"||sub==="/aa"){let n=target();if(!n)throw Error("Usage: /admin add [name]");if(n===OWNER_NAME)throw Error("Owner cannot be demoted or added as admin.");profile.admins=[...new Set([...(profile.admins||[]),n])];msg=`${n} added as ADMIN (this browser only).`;}
+  else if(sub==="remove"||sub==="/ar"){let n=target();profile.admins=(profile.admins||[]).filter(x=>x!==n);msg=`${n} removed from local ADMIN list.`;}
+  else if(sub==="list"||sub==="/al"){msg="Admins: "+((profile.admins||[]).join(", ")||"none");}
+  else if(sub==="set"||sub==="/rs"){let n=target(),r=target();if(r==="ADMIN"){profile.admins=[...new Set([...profile.admins,n])];msg=`${n} is now ADMIN.`;}else msg="Only ADMIN assignment is supported in this prototype; OWNER is reserved.";}
+  else if(sub==="remove"||sub==="/rr"){let n=target();profile.admins=profile.admins.filter(x=>x!==n);msg=`Special rank removed from ${n}.`;}
+  else if(sub==="/give"||sub==="/g"){let n=target(),element=parts.join(" ");if(!n||!element)throw Error("Usage: /give [name] [element]");if(n===profile.name){discovered.add(element);save();renderElements();msg=`Added ${element} to your local collection. Other-player delivery needs Firebase.`;}else msg="Giving items to other players requires the Firebase backend.";}
+  else if(sub==="/giveall"||sub==="/ga"){let n=target();if(n===profile.name){for(const x of allRecipeElements())discovered.add(x);save();renderElements();msg="All recipe elements added to your local collection.";}else msg="Giving items to other players requires Firebase.";}
+  else if(sub==="/clear"||sub==="/cl"){let n=target();if(n===profile.name){if(confirm("Clear your discovered elements?")){discovered=new Set(starter);firstDiscoveries.clear();save();renderElements();msg="Your inventory was cleared.";}}else msg="Clearing another player's inventory requires Firebase.";}
+  else if(sub==="ban"||sub==="/pb"||sub==="unban"||sub==="/pu"||sub==="/ipban"||sub==="/ib"||sub==="/ipunban"||sub==="/iub"){msg="Account/IP moderation requires secure Firebase server functions; it is not simulated locally.";}
+  else if(sub==="info"){let n=target();msg=n===profile.name?`Name ${profile.name}; role ${role}; ${discovered.size} elements.`:`${n}: player lookup requires Firebase.`;}
+  else msg="Unknown OWNER command. Use /oh.";
+ }
+ else if(["/troll","/to","/tr","/tc","/tp","/tup","/te","/treset"].includes(cmd)){
+  if(cmd==="/troll"&&parts[0]==="unlock"){parts.shift();const key=parts.join(" ");if(key===DEMO_TROLL_KEY){trollKeyUnlocked=true;msg="Troll Panel unlocked on this device.";}else throw Error("Incorrect Troll Panel key.");}
+  else {needTroll();let action=cmd==="/troll"?parts.shift():cmd;let n=target();if(!n)throw Error("Specify a player name.");if(roleOf(n)==="OWNER"&&!isOwner)throw Error("ADMIN cannot troll OWNER.");if(action==="remove"||action==="/tr"){let el=parts.join(" ");if(n===profile.name){discovered.delete(el);save();renderElements();msg=`Removed ${el} from your local inventory.`;}else msg="Removing another player's elements requires Firebase.";}
+   else if(action==="clear"||action==="/tc"){if(n===profile.name){if(confirm("Clear your inventory?")){discovered=new Set(starter);save();renderElements();msg="Inventory cleared.";}}else msg="Trolling another player requires Firebase.";}
+   else if(action==="prefix"||action==="/tp"){let txt=parts.join(" ").slice(0,24);if(n===profile.name){profile.prefix=txt;saveProfile();msg=`Your display prefix is now ${txt}. Your ${role} role remains unchanged.`;}else msg="Changing another player's prefix requires Firebase.";}
+   else if(action==="unprefix"||action==="/tup"||action==="reset"||action==="/treset"){if(n===profile.name){profile.prefix="";saveProfile();msg="Your custom prefix was removed; role unchanged.";}else msg="Changing another player's prefix requires Firebase.";}
+   else if(action==="effect"||action==="/te"){msg="Effects on other players require Firebase.";}else msg="Unknown troll command.";
+  }
+ }
+ else if(["/prefix","/pg","/pr","/pl","/pc","/pd","/myprefix","/mp","/mpr"].includes(cmd)){
+  let action=cmd==="/prefix"?parts.shift():cmd; if(["/pg","give","/pr","remove","/pc","custom","/pd","duration"].includes(action)&&!isOwner)throw Error("Only OWNER can manage other players' prefixes.");
+  if(action==="/mp"||action==="/myprefix"){profile.prefix=parts.join(" ").slice(0,24);saveProfile();msg=`Your prefix is ${profile.prefix||"(none)"}. Your ${role} role is unchanged.`;}
+  else if(action==="/mpr"||(action==="reset"&&cmd==="/myprefix")){profile.prefix="";saveProfile();msg=`Prefix reset. You remain ${role}.`;}
+  else if(action==="/pl"||action==="list"){msg="Built-in prefixes: OWNER, ADMIN, LEGEND, DESTROYER, NOOB, POTATO, BOT, SUS, SKIBIDI, UNLUCKY.";}
+  else msg="Managing another player's prefix and timed prefixes requires Firebase.";
+ }
+ else if(["/security","/sl","/su","/sok","/stk","/sk"].includes(cmd)){needOwner();msg="Security keys and panel locks must be handled by Firebase server functions; local HTML cannot secure them.";}
+ else throw Error("Unknown command. Type /help.");
+ saveProfile();out.textContent=msg;
+ }catch(e){out.textContent="ERROR: "+e.message;}
+}
+
+function renderElements(){
+ const list=$("elements"),q=$("search").value.trim().toLowerCase();
+ list.innerHTML="";
+ [...discovered].sort((a,b)=>a.localeCompare(b)).filter(n=>n.toLowerCase().includes(q)).forEach(name=>{
+  const el=document.createElement("div");el.className="element";el.draggable=true;
+  el.innerHTML=`<span>${icon(name)}</span><span>${escapeHTML(name)}</span>${rarityHTML(name)}${firstDiscoveries.has(name)?'<span class="first-badge">FIRST</span>':''}`;
+  el.addEventListener("dragstart",e=>e.dataTransfer.setData("text/plain",name));
+  el.addEventListener("click",()=>addItem(name,90+Math.random()*220,80+Math.random()*220));
+  list.appendChild(el);
+ });
+ $("count").textContent=discovered.size;
+ updateBadges();
+}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function addItem(name,x,y){
+ const r=$("workspace").getBoundingClientRect();
+ const item={id:nextId++,name,x:Math.max(0,Math.min(x,r.width-130)),y:Math.max(35,Math.min(y,r.height-45))};
+ workspaceItems.push(item);save();renderWorkspace();
+}
+function renderWorkspace(){
+ const container=$("items");container.innerHTML="";
+ workspaceItems.forEach(item=>{
+  const el=document.createElement("div");el.className="item"+(selectedId===item.id?" over":"");
+  el.dataset.id=item.id;el.style.left=item.x+"px";el.style.top=item.y+"px";
+  el.innerHTML=`<span>${icon(item.name)}</span><span>${escapeHTML(item.name)}</span>${rarityHTML(item.name)}${firstDiscoveries.has(item.name)?'<span class="first-badge">🏆 FIRST</span>':''}`;
+  el.addEventListener("pointerdown",e=>startMove(e,item,el));
+  el.addEventListener("click",e=>{if(el.dataset.justDragged==="1"){el.dataset.justDragged="0";return;}clickSelect(item.id);});
+  container.appendChild(el);
+ });
+}
+function startMove(e,item,el){
+ if(e.button!==0)return;
+ e.preventDefault();
+ const startX=e.clientX,startY=e.clientY,origX=item.x,origY=item.y;
+ const parent=$("workspace").getBoundingClientRect();
+ let moved=false;
+ el.setPointerCapture?.(e.pointerId);
+ el.classList.add("dragging");
+ function move(ev){
+  const dx=ev.clientX-startX,dy=ev.clientY-startY;
+  if(Math.abs(dx)+Math.abs(dy)>4)moved=true;
+  if(!moved)return;
+  item.x=Math.max(0,Math.min(parent.width-el.offsetWidth,origX+dx));
+  item.y=Math.max(0,Math.min(parent.height-el.offsetHeight,origY+dy));
+  el.style.left=item.x+"px";el.style.top=item.y+"px";
+  const target=findOverlap(item);
+  document.querySelectorAll(".item").forEach(n=>n.classList.remove("over"));
+  if(target){const targetEl=document.querySelector(`.item[data-id="${target.id}"]`);if(targetEl)targetEl.classList.add("over");}
+ }
+ function up(){
+  window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",up);
+  el.classList.remove("dragging");
+  if(moved){
+   el.dataset.justDragged="1";
+   const target=findOverlap(item);
+   if(target){combine(item,target);}
+   else {save();renderWorkspace();}
+  }
+ }
+ window.addEventListener("pointermove",move);window.addEventListener("pointerup",up,{once:true});
+}
+function findOverlap(item){
+ const a=document.querySelector(`.item[data-id="${item.id}"]`);if(!a)return null;
+ const ar=a.getBoundingClientRect();
+ for(const other of workspaceItems){
+  if(other.id===item.id)continue;
+  const b=document.querySelector(`.item[data-id="${other.id}"]`);if(!b)continue;
+  const br=b.getBoundingClientRect();
+  const overlap=!(ar.right<br.left+br.width*.25||ar.left>br.right-br.width*.25||ar.bottom<br.top+br.height*.25||ar.top>br.bottom-br.height*.25);
+  if(overlap)return other;
+ }
+ return null;
+}
+function clickSelect(id){
+ if(selectedId===null){selectedId=id;renderWorkspace();return;}
+ if(selectedId===id){selectedId=null;renderWorkspace();return;}
+ const a=workspaceItems.find(x=>x.id===selectedId),b=workspaceItems.find(x=>x.id===id);
+ selectedId=null;if(a&&b)combine(a,b);
+}
+function combine(a,b){
+ const key=[a.name,b.name].sort().join("|");
+ let result=recipes.get(key);
+ if(!result)result=generateFallback(a.name,b.name);
+ const isNew=!discovered.has(result);
+ if(isNew){
+  discovered.add(result);firstDiscoveries.add(result);save();renderElements();checkBadgeUnlocks();
+  showToast(`🏆 <strong>FIRST DISCOVERY!</strong><br>${icon(result)} ${escapeHTML(result)}`);
+ }else showToast(`${icon(result)} ${escapeHTML(a.name)} + ${escapeHTML(b.name)} = <b>${escapeHTML(result)}</b>`);
+ const x=(a.x+b.x)/2,y=(a.y+b.y)/2;
+ workspaceItems=workspaceItems.filter(i=>i.id!==a.id&&i.id!==b.id);
+ selectedId=null;addItem(result,x,y);
+}
+function generateFallback(a,b){
+ // Unknown pairs still produce a repeatable discovery, rather than a random result.
+ const pool=["Mystery","Crystal","Energy","Magic","Artifact","Portal","Adventure","Treasure","Monster","Technology","Dream","Legend","Dimension","Element"];
+ let hash=0;for(const ch of [a,b].sort().join("+"))hash=(hash*31+ch.charCodeAt(0))>>>0;
+ return pool[hash%pool.length];
+}
+$("workspace").addEventListener("dragover",e=>e.preventDefault());
+$("workspace").addEventListener("drop",e=>{
+ e.preventDefault();const name=e.dataTransfer.getData("text/plain");if(!name)return;
+ const r=$("workspace").getBoundingClientRect();addItem(name,e.clientX-r.left-35,e.clientY-r.top-18);
+});
+$("search").addEventListener("input",renderElements);
+$("clear").addEventListener("click",()=>{workspaceItems=[];selectedId=null;save();renderWorkspace();});
+$("ownerButton").addEventListener("click",()=>{$("ownerModal").style.display="flex";$("ownerKey").focus();});
+$("closeModal").addEventListener("click",()=>{$("ownerModal").style.display="none";$("ownerTools").style.display="none";$("lockOwner").style.display="none";$("ownerKey").value="";});
+$("lockOwner").addEventListener("click",()=>{ $("ownerTools").style.display="none";$("lockOwner").style.display="none";$("ownerKey").value="";showToast("🔒 Owner Panel locked.");});
+$("unlock").addEventListener("click",()=>{
+ if($("ownerKey").value===DEMO_OWNER_KEY){if(profile.name===OWNER_NAME){profile.ownerUnlocked=true;saveProfile();}$("ownerTools").style.display="block";$("lockOwner").style.display="inline-block";showToast("👑 Owner tools unlocked on this device.");}
+ else showToast("Incorrect demo key.");
+});
+$("giveItem").addEventListener("click",()=>{
+ const name=$("giveName").value.trim();if(!name){showToast("Enter an element name first.");return;}
+ const clean=name.slice(0,40);discovered.add(clean);save();renderElements();addItem(clean,120+Math.random()*150,90+Math.random()*150);$("giveName").value="";
+ showToast(`${icon(clean)} <b>${escapeHTML(clean)}</b> added to your discoveries.`);
+});
+$("giveAllItems").addEventListener("click",()=>{
+ const allNames=new Set(starter);
+ for(const [a,b,result] of recipeRows){allNames.add(a);allNames.add(b);allNames.add(result);}
+ let added=0;
+ for(const name of allNames){if(!discovered.has(name)){discovered.add(name);added++;}}
+ save();renderElements();checkBadgeUnlocks();
+ showToast(`⚡ <b>ALL ELEMENTS UNLOCKED!</b><br>${allNames.size} elements in your collection · ${added} newly added`);
+});
+$("ownerKey").addEventListener("keydown",e=>{if(e.key==="Enter")$("unlock").click();});
+const badgeDefinitions=[
+{id:"first",icon:"🌱",name:"First Steps",desc:"Make your first First Discovery",test:()=>firstDiscoveries.size>=1},
+{id:"discover10",icon:"🔎",name:"Curious",desc:"Make 10 First Discoveries",test:()=>firstDiscoveries.size>=10},
+{id:"discover25",icon:"🏅",name:"Explorer",desc:"Make 25 First Discoveries",test:()=>firstDiscoveries.size>=25},
+{id:"discover50",icon:"🥇",name:"Discovery Pro",desc:"Make 50 First Discoveries",test:()=>firstDiscoveries.size>=50},
+{id:"discover100",icon:"💎",name:"Discovery Master",desc:"Make 100 First Discoveries",test:()=>firstDiscoveries.size>=100},
+{id:"discover250",icon:"👑",name:"Legendary Discoverer",desc:"Make 250 First Discoveries",test:()=>firstDiscoveries.size>=250},
+{id:"elements25",icon:"🧪",name:"Collector",desc:"Discover 25 elements",test:()=>discovered.size>=25},
+{id:"elements100",icon:"📚",name:"Archivist",desc:"Discover 100 elements",test:()=>discovered.size>=100},
+{id:"elements250",icon:"🗃️",name:"Element Hoarder",desc:"Discover 250 elements",test:()=>discovered.size>=250},
+{id:"play5",icon:"⏱️",name:"Warm Up",desc:"Play for 5 minutes",test:()=>currentPlayMs()>=5*60*1000},
+{id:"play30",icon:"🕰️",name:"Dedicated",desc:"Play for 30 minutes",test:()=>currentPlayMs()>=30*60*1000},
+{id:"play60",icon:"🌟",name:"One Hour Club",desc:"Play for 1 hour",test:()=>currentPlayMs()>=60*60*1000},
+{id:"play300",icon:"🏆",name:"Infcraft Veteran",desc:"Play for 5 hours",test:()=>currentPlayMs()>=5*60*60*1000},
+{id:"starter",icon:"💧",name:"The Beginning",desc:"Keep all 4 starter elements",test:()=>starter.every(x=>discovered.has(x))}
+];
+function formatTime(ms){const mins=Math.floor(ms/60000),h=Math.floor(mins/60);return h?`${h}h ${mins%60}m`:`${mins}m`;}
+function updateBadges(){
+ if($("leaderboardModal")?.style.display==="flex")renderLeaderboard();
+ const grid=$("badgeGrid");if(!grid)return;
+ const earned=badgeDefinitions.filter(b=>b.test());
+ $("badgeStats").textContent=`${earned.length}/${badgeDefinitions.length} badges earned · ${firstDiscoveries.size} First Discoveries · ${discovered.size} elements · ${formatTime(currentPlayMs())} played`;
+ grid.innerHTML=badgeDefinitions.map(b=>`<div class="badge-card ${b.test()?"":"locked"}"><div style="font-size:24px">${b.icon}</div><b>${escapeHTML(b.name)} ${b.test()?"✓":"🔒"}</b><small>${escapeHTML(b.desc)}</small></div>`).join("");
+}
+function checkBadgeUnlocks(){
+ for(const b of badgeDefinitions){if(b.test()&&!unlockedBadges.has(b.id)){unlockedBadges.add(b.id);showToast(`${b.icon} <b>BADGE UNLOCKED!</b><br>${escapeHTML(b.name)}`);}}
+ save();updateBadges();
+}
+let activeLeaderboard="discoveries";
+function renderLeaderboard(board=activeLeaderboard){
+ activeLeaderboard=board;
+ const values={discoveries:firstDiscoveries.size,elements:discovered.size,playtime:currentPlayMs(),badges:badgeDefinitions.filter(b=>b.test()).length};
+ const labels={discoveries:"First Discoveries",elements:"Discovered Elements",playtime:"Playtime",badges:"Achievements"};
+ const value=board==="playtime"?formatTime(values[board]):values[board];
+ $("leaderboardContent").innerHTML=`<div class="badge-card"><div style="font-size:12px;color:#777">THIS DEVICE · LOCAL PROFILE</div><h3 style="margin:8px 0">🥇 Iv@n_tr1f0n0v</h3><b>${escapeHTML(labels[board])}: ${value}</b><p style="margin-bottom:0">Your current progress on this browser.</p></div><p class="small-note">Online player rankings are not active yet. Progress stored in another browser or on another device cannot appear here until an online database is connected.</p>`;
+ document.querySelectorAll(".lb-tab").forEach(b=>b.style.background=b.dataset.board===board?"#e9ddff":"#f1f1f3");
+}
+$("leaderboardButton").addEventListener("click",()=>{$("leaderboardModal").style.display="flex";renderLeaderboard("discoveries");});
+$("closeLeaderboard").addEventListener("click",()=>{$("leaderboardModal").style.display="none";});
+document.querySelectorAll(".lb-tab").forEach(b=>b.addEventListener("click",()=>renderLeaderboard(b.dataset.board)));
+$("badgesButton").addEventListener("click",()=>{$("badgesModal").style.display="flex";updateBadges();});
+$("closeBadges").addEventListener("click",()=>{$("badgesModal").style.display="none";});
+setInterval(()=>{checkBadgeUnlocks();save();},5000);
+document.addEventListener("visibilitychange",()=>{if(document.hidden){totalPlayMs+=Date.now()-sessionStartedAt;save();}else{sessionStartedAt=Date.now();}});
+window.addEventListener("beforeunload",()=>{if(!document.hidden)totalPlayMs+=Date.now()-sessionStartedAt;sessionStartedAt=Date.now();save();});
+
+
+$("commandButton").addEventListener("click",openCommandCenter);
+$("closeCommands").addEventListener("click",()=>$("commandModal").style.display="none");
+$("runCommand").addEventListener("click",()=>runInfCommand($("commandInput").value));
+$("commandInput").addEventListener("keydown",e=>{if(e.key==="Enter")runInfCommand(e.target.value);});
+function setAuthMode(mode){authMode=mode;$("authTitle").textContent=mode==="register"?"Create your Infcraft account":"Log in to Infcraft";$("authDescription").textContent=mode==="register"?"Register with an email, password and unique player name.":"Log in with the email and password for your Infcraft account.";$("playerNameInput").style.display=mode==="register"?"block":"none";$("passwordInput").autocomplete=mode==="register"?"new-password":"current-password";$("savePlayerName").textContent=mode==="register"?"Create account":"Log in";$("switchAuthMode").textContent=mode==="register"?"I already have an account":"Create a new account";}
+$("switchAuthMode").addEventListener("click",()=>setAuthMode(authMode==="register"?"login":"register"));
+$("savePlayerName").addEventListener("click",async()=>{
+ const email=$("emailInput").value.trim(),password=$("passwordInput").value,n=$("playerNameInput").value.trim();
+ if(!email||password.length<6){setAuthStatus("Enter a valid email and a password with at least 6 characters.");return;}
+ if(authMode==="register"&&!/^[A-Za-z0-9_]{3,20}$/.test(n)){setAuthStatus("Player name must be 3–20 letters, numbers or underscores.");return;}
+ $("savePlayerName").disabled=true;setAuthStatus("Connecting to Firebase...");
+ try{
+  let cred;
+  if(authMode==="register"){
+   cred=await auth.createUserWithEmailAndPassword(email,password);
+   profile={name:n,prefix:"",admins:[],banned:[],ipBanned:[]};saveProfileLocalOnly();
+   try{await reserveNameAndCreateProfile(cred.user,n);setAuthStatus("Account and unique player name created.");}
+   catch(err){console.warn("Firestore setup is still closed:",err.code||err.message);setAuthStatus("Firebase account created. Username reservation and cloud saves will start after Firestore Rules are configured; progress is saved locally for now.");}
+  }else{cred=await auth.signInWithEmailAndPassword(email,password);}
+  firebaseUser=cred.user;
+  if(authMode==="login")await loadCloudProfile(firebaseUser);
+  else setAuthStatus("Account created. Firestore access will activate after secure Rules are published.");
+  $("nameModal").style.display="none";
+  const hdr=document.querySelector(".owner-name");if(hdr)hdr.innerHTML=`${escapeHTML(profile.name||firebaseUser.email)} <b>PLAYER</b>`;
+  renderElements();renderWorkspace();showToast(`Welcome to Infcraft!`);
+ }catch(err){console.error(err);setAuthStatus(err.message||"Could not sign in. Check your details and try again.");}
+ finally{$("savePlayerName").disabled=false;}
+});
+auth.onAuthStateChanged(async user=>{
+ firebaseUser=user;
+ if(!user){if(!profile.name){$("nameModal").style.display="flex";}return;}
+ if(!profile.name){await loadCloudProfile(user);}
+ if(profile.name){$("nameModal").style.display="none";const hdr=document.querySelector(".owner-name");if(hdr)hdr.innerHTML=`${escapeHTML(profile.name)} <b>PLAYER</b>`;}
+});
+
+setAuthMode("register");
+renderElements();renderWorkspace();checkBadgeUnlocks();
+</script>
+</body>
+</html>
