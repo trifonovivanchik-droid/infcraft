@@ -1085,8 +1085,18 @@ backgroundMusic.addEventListener("ended", () => {
 
 /* COMPLETE CHESTS + 1000-STEP UNWRITTEN QUEST */
 const CHEST_KEY="infcraft_chests_v1";
-const RAREST_RARITY_CHANCE_PERCENT=0.00000000014;
-const RAREST_RARITY_CHANCE=RAREST_RARITY_CHANCE_PERCENT/100;
+const BOUNDLESS_DROP_PERCENT="0.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002%";
+function rollBoundlessDrop(){
+ const decimal=BOUNDLESS_DROP_PERCENT.slice(0,-1);
+ const [whole,fraction=""]=decimal.split(".");
+ const numerator=BigInt(whole+fraction);
+ const denominator=100n*(10n**BigInt(fraction.length));
+ const bytes=new Uint8Array(128);
+ crypto.getRandomValues(bytes);
+ let random=0n;for(const byte of bytes)random=(random<<8n)|BigInt(byte);
+ const scale=1n<<1024n;
+ return random < (scale*numerator/denominator);
+}
 let chestData={coins:0,opened:0,unwrittenStep:0,unwrittenClaimed:false};
 try{chestData={...chestData,...JSON.parse(localStorage.getItem(CHEST_KEY)||"{}")};}catch(e){}
 function saveChestData(){localStorage.setItem(CHEST_KEY,JSON.stringify(chestData));}
@@ -1103,7 +1113,7 @@ function renderChests(){updateChestWallet();$("chestList").innerHTML=chestDefs.m
 function openChest(id){const c=chestDefs.find(x=>x.id===id);if(!c)return;if(chestData.coins<c.cost){showToast("Not enough coins! Make new discoveries to earn coins.");return;}let roll=Math.random()*100,rar=c.odds[c.odds.length-1][0];for(const [r,p] of c.odds){roll-=p;if(roll<0){rar=r;break;}}let catalog=[...new Set(recipeRows.map(row=>row[2]))];let pool=catalog.filter(n=>rarity(n)===rar&&!discovered.has(n)&&n!=="The Unwritten"&&n!=="Null");if(!pool.length)pool=[...discovered].filter(n=>rarity(n)===rar&&n!=="The Unwritten");if(!pool.length){showToast("No elements of this tier are available yet. Try another chest.");return;}const item=pool[Math.floor(Math.random()*pool.length)];chestData.coins-=c.cost;chestData.opened++;discovered.add(item);firstDiscoveries.add(item);saveChestData();save();renderElements();$("chestResult").innerHTML='<div class="chest-card"><h3>🎉 '+escapeHTML(item)+'</h3>'+rarityHTML(item)+'<p>Obtained from '+c.name+'</p></div>';updateChestWallet();showToast("🎁 Chest opened: "+escapeHTML(item));}
 function renderUnwritten(){const n=Math.min(1000,chestData.unwrittenStep);$("unwrittenProgress").innerHTML='<b>Progress: '+n+'/1000</b><div class="unwritten-bar"><span style="width:'+(n/10)+'%;"></span></div><p>Make 1,000 different first-time crafting discoveries. Chests do not count.</p><p>At 1,000 steps, craft Infinity + Void → Null, then Null + Creator → The Unwritten.</p>';$("unwrittenHint").textContent=n===1000?"Final recipe unlocked: Null + Creator.":"Next: "+(n+1)+"/1000 unique discoveries.";}
 const combineBeforeFinalQuest=combine;
-combine=function(a,b){const before=discovered.size;combineBeforeFinalQuest(a,b);if(discovered.size>before){addChestCoins(10);if(chestData.unwrittenStep<1000&&!chestData.unwrittenClaimed){chestData.unwrittenStep=Math.min(1000,chestData.unwrittenStep+1);saveChestData();}if(Math.random()<RAREST_RARITY_CHANCE&&!discovered.has("The Unwritten")){discovered.add("The Unwritten");firstDiscoveries.add("The Unwritten");save();renderElements();showToast("❓ IMPOSSIBLE DISCOVERY: THE UNWRITTEN");}}};
+combine=function(a,b){const before=discovered.size;combineBeforeFinalQuest(a,b);if(discovered.size>before){addChestCoins(10);if(chestData.unwrittenStep<1000&&!chestData.unwrittenClaimed){chestData.unwrittenStep=Math.min(1000,chestData.unwrittenStep+1);saveChestData();}if(rollBoundlessDrop()&&!discovered.has("Boundless")){discovered.add("Boundless");firstDiscoveries.add("Boundless");save();renderElements();showToast("🌌 ULTRA-RARE DISCOVERY: BOUNDLESS");}}};
 $("chestsButton").addEventListener("click",()=>{openPanel("chestsModal");renderChests();});
 $("closeChests").addEventListener("click",()=>{$("chestsModal").style.display="none";});
 $("unwrittenButton").addEventListener("click",()=>{openPanel("unwrittenModal");renderUnwritten();});
