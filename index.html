@@ -63,7 +63,7 @@ main{height:calc(100vh - 64px);display:flex}
 @keyframes discoveryPulse{0%{opacity:0;transform:scale(.6)}35%{opacity:1}100%{opacity:0;transform:scale(1.5)}}
 @media(max-width:650px){#gameTools button{font-size:9px;padding:6px 5px}.owner-name{display:none}}
 
-</style>
+.chest-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:14px 0}.chest-card{background:#171522;border:1px solid #51436f;border-radius:12px;padding:12px;color:#fff}.chest-card button{width:100%;margin-top:9px;border:0;border-radius:8px;padding:9px;background:#8055d9;color:white;font-weight:700}.chest-card small{color:#c8bddc}#unwrittenProgress{background:#191624;border-radius:12px;padding:14px;margin:12px 0;color:#fff}.unwritten-bar{height:13px;background:#393344;border-radius:20px;overflow:hidden;margin:10px 0}.unwritten-bar span{display:block;height:100%;background:linear-gradient(90deg,#8055d9,#e879f9)}.currency-pill{display:inline-block;background:#fff4cf;color:#765000;border-radius:20px;padding:5px 10px;font-weight:800}</style>
 </head>
 <body>
 <header>
@@ -91,7 +91,7 @@ main{height:calc(100vh - 64px);display:flex}
       <input id="musicVolume" type="range" min="0" max="1" step="0.01" value="0.35" aria-label="Music volume">
     </div>
     
-    <div id="gameTools"><button id="encyclopediaButton">📖 ENCYCLOPEDIA</button><button id="questsButton">📅 QUESTS</button><button id="worldsButton">🌍 WORLDS</button><button id="leaderboardButton">🏆 TOP PLAYERS</button>
+    <div id="gameTools"><button id="chestsButton">🎁 CHESTS</button><button id="unwrittenButton">❓ ??? QUEST</button><button id="encyclopediaButton">📖 ENCYCLOPEDIA</button><button id="questsButton">📅 QUESTS</button><button id="worldsButton">🌍 WORLDS</button><button id="leaderboardButton">🏆 TOP PLAYERS</button>
     <button id="badgesButton">🏅 BADGES</button>
     <button id="ownerButton">👑 OWNER PANEL</button><button id="commandButton" style="border:0;border-radius:9px;background:#30303a;color:#fff;padding:10px 12px;font-weight:700">⌨️ COMMANDS</button></div>
   </div>
@@ -146,7 +146,7 @@ main{height:calc(100vh - 64px);display:flex}
 
 
 <div id="discoveryFlash"></div>
-<div class="modal-backdrop" id="encyclopediaModal"><div class="modal game-panel"><h2>📖 Element Encyclopedia</h2><p id="encyclopediaStats"></p><input id="encyclopediaSearch" placeholder="Search your discovered elements..."><div id="encyclopediaList"></div><div class="modal-actions"><button class="secondary" id="closeEncyclopedia">Close</button></div></div></div>
+<div class="modal-backdrop" id="chestsModal"><div class="modal game-panel"><h2>🎁 Element Chests</h2><p id="chestWallet"></p><div id="chestList" class="chest-grid"></div><div id="chestResult"></div><div class="modal-actions"><button class="secondary" id="closeChests">Close</button></div></div></div><div class="modal-backdrop" id="unwrittenModal"><div class="modal game-panel"><h2>❓ THE UNWRITTEN</h2><p>Hidden 1,000-step crafting journey</p><div id="unwrittenProgress"></div><div id="unwrittenHint"></div><div class="modal-actions"><button class="secondary" id="closeUnwritten">Close</button></div></div></div><div class="modal-backdrop" id="encyclopediaModal"><div class="modal game-panel"><h2>📖 Element Encyclopedia</h2><p id="encyclopediaStats"></p><input id="encyclopediaSearch" placeholder="Search your discovered elements..."><div id="encyclopediaList"></div><div class="modal-actions"><button class="secondary" id="closeEncyclopedia">Close</button></div></div></div>
 <div class="modal-backdrop" id="questsModal"><div class="modal game-panel"><h2>📅 Daily Quests</h2><p id="questDate"></p><div id="questList"></div><div class="modal-actions"><button class="secondary" id="closeQuests">Close</button></div></div></div>
 <div class="modal-backdrop" id="worldsModal"><div class="modal game-panel"><h2>🌍 Worlds</h2><p>Unlock new worlds by discovering more elements. Choose a world to filter your collection.</p><div id="worldList"></div><div class="modal-actions"><button class="secondary" id="closeWorlds">Close</button></div></div></div>
 <div class="modal-backdrop" id="profileModal"><div class="modal game-panel"><h2>⭐ Player Progress</h2><div id="profileProgress"></div><div class="modal-actions"><button class="secondary" id="closeProfile">Close</button></div></div></div>
@@ -963,6 +963,30 @@ musicToggle.addEventListener("click", async () => {
 backgroundMusic.addEventListener("ended", () => {
   setMusicTrack(currentTrackIndex + 1, true);
 });
+
+
+/* CHESTS + UNWRITTEN QUEST */
+const CHEST_KEY="infcraft_chests_v1";
+let chestData={coins:0,opened:0,unwrittenStep:0};
+try{chestData={...chestData,...JSON.parse(localStorage.getItem(CHEST_KEY)||"{}")};}catch(e){}
+function saveChestData(){localStorage.setItem(CHEST_KEY,JSON.stringify(chestData));}
+function updateChestWallet(){if($("chestWallet"))$("chestWallet").innerHTML='<span class="currency-pill">🪙 '+chestData.coins.toLocaleString()+' coins</span> · Opened: '+chestData.opened;}
+const chestDefs=[
+{id:"wood",name:"⚪ Wooden Chest",cost:50,odds:[["Common",72],["Uncommon",23],["Rare",5]]},
+{id:"silver",name:"🔵 Silver Chest",cost:180,odds:[["Uncommon",45],["Rare",40],["Epic",15]]},
+{id:"gold",name:"🟡 Golden Chest",cost:600,odds:[["Rare",35],["Epic",40],["Legendary",20],["Mythic",5]]},
+{id:"void",name:"🌀 Void Chest",cost:1800,odds:[["Epic",35],["Legendary",35],["Mythic",20],["Transcendent",8],["Infinite",2]]},
+{id:"cosmic",name:"🌌 Cosmic Chest",cost:5000,odds:[["Legendary",35],["Mythic",30],["Transcendent",20],["Infinite",10],["Omniversal",4],["Absolute",1]]}
+];
+function renderChests(){updateChestWallet();$("chestList").innerHTML=chestDefs.map(c=>'<div class="chest-card"><b>'+c.name+'</b><p>🪙 '+c.cost+' coins</p><small>'+c.odds.map(x=>x[0]+': '+x[1]+'%').join('<br>')+'</small><button data-chest="'+c.id+'">Open chest</button></div>').join("");$("chestList").querySelectorAll("[data-chest]").forEach(b=>b.addEventListener("click",()=>openChest(b.dataset.chest)));}
+function openChest(id){const c=chestDefs.find(x=>x.id===id);if(!c)return;if(chestData.coins<c.cost){showToast("Not enough coins! Discover new elements to earn coins.");return;}chestData.coins-=c.cost;chestData.opened++;let roll=Math.random()*100,rar=c.odds[c.odds.length-1][0];for(const [r,p] of c.odds){roll-=p;if(roll<0){rar=r;break;}}let pool=[...discovered].filter(n=>rarity(n)===rar&&n!=="The Unwritten"&&n!=="Null");if(!pool.length)pool=[...discovered].filter(n=>n!=="The Unwritten"&&n!=="Null");const item=pool.length?pool[Math.floor(Math.random()*pool.length)]:null;saveChestData();updateChestWallet();$("chestResult").innerHTML=item?'<div class="chest-card"><h3>🎉 '+escapeHTML(item)+'</h3>'+rarityHTML(item)+'<p>Chest tier: '+rar+'</p></div>':'<p>No eligible elements discovered yet.</p>';if(item&&!discovered.has(item)){discovered.add(item);save();renderElements();}}
+function renderUnwritten(){const n=Math.min(1000,chestData.unwrittenStep);$("unwrittenProgress").innerHTML='<b>Progress: '+n+'/1000</b><div class="unwritten-bar"><span style="width:'+(n/10)+'%;"></span></div><p>Every new first-time craft advances the journey.</p>';$("unwrittenHint").textContent=n===1000?"Final stage reached!":"Next milestone: "+(n+1)+"/1000";}
+const oldCombineForChest=combine;
+combine=function(a,b){const before=discovered.size;oldCombineForChest(a,b);if(discovered.size>before){chestData.coins+=10;chestData.unwrittenStep=Math.min(1000,chestData.unwrittenStep+1);saveChestData();updateChestWallet();}};
+$("chestsButton").addEventListener("click",()=>{openPanel("chestsModal");renderChests();});
+$("closeChests").addEventListener("click",()=>{$("chestsModal").style.display="none";});
+$("unwrittenButton").addEventListener("click",()=>{openPanel("unwrittenModal");renderUnwritten();});
+$("closeUnwritten").addEventListener("click",()=>{$("unwrittenModal").style.display="none";});
 
 </script>
 </body>
