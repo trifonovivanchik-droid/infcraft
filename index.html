@@ -472,6 +472,34 @@ outerUltra: for(const adj of maxExpansionAdjectives){
 }
 console.info("Infcraft ultra expansion elements:",ultraAdded);
 
+// MEGA EXPANSION: 100,000 more unique craftable elements.
+// Numbered editions keep every output name unique after adjective+noun pairs run out.
+const megaBase=[...new Set([...starter,...recipeRows.flatMap(r=>r.slice(0,2)),...recipeRows.map(r=>r[2])])];
+const megaNames=new Set(recipeRows.map(r=>r[2]));
+const megaPairs=new Set(recipeRows.map(r=>r.slice(0,2).sort().join("|")));
+const megaEditions=["Prime","Ascended","Evolved","Reforged","Awakened","Perfected","Echo","Variant","Remastered","Beyond"];
+let megaAdded=0,megaIndex=0,megaAttempts=0;
+while(megaAdded<100000 && megaAttempts<2000000){
+ const adj=maxExpansionAdjectives[(megaIndex*17)%maxExpansionAdjectives.length];
+ const noun=maxExpansionNouns[(megaIndex*29+Math.floor(megaIndex/maxExpansionNouns.length))%maxExpansionNouns.length];
+ const edition=megaEditions[Math.floor(megaIndex/(maxExpansionAdjectives.length*maxExpansionNouns.length))%megaEditions.length];
+ const cycle=Math.floor(megaIndex/(maxExpansionAdjectives.length*maxExpansionNouns.length*megaEditions.length))+1;
+ let out=adj+" "+noun+" "+edition+(cycle>1?" "+cycle:"");
+ megaIndex++;megaAttempts++;
+ if(megaNames.has(out))continue;
+ let a,b,pair,tries=0;
+ do{
+  const x=(megaAttempts*131+tries*43)%megaBase.length;
+  const y=(megaAttempts*257+tries*71+1)%megaBase.length;
+  a=megaBase[x];b=megaBase[y];pair=[a,b].sort().join("|");tries++;
+ }while((a===b||megaPairs.has(pair))&&tries<120);
+ if(a===b||megaPairs.has(pair))continue;
+ megaPairs.add(pair);megaNames.add(out);
+ recipeRows.push([a,b,out]);megaBase.push(out);megaAdded++;
+}
+console.info("Infcraft mega expansion elements:",megaAdded);
+
+
 
 
 
