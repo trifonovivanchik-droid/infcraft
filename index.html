@@ -515,7 +515,7 @@ Object.assign(emojiMap,{"The First Spark":"🌠","Origin of Everything":"✨","T
 // Sorting both ingredients makes combinations work in either order.
 const recipes = new Map();
 for (const [ingredientA, ingredientB, output] of recipeRows) {
- const recipeKey = [ingredientA, ingredientB].sort((x,y)=>x.localeCompare(y)).join("|");
+ const recipeKey = [ingredientA, ingredientB].sort().join("|");
  recipes.set(recipeKey, output);
 }
 
@@ -783,7 +783,7 @@ function combine(a,b){
 function generateFallback(a,b){
  // Deterministic on-demand crafting: no giant catalog is loaded into memory.
  // The sorted pair makes A + B and B + A produce the same result.
- const pair=[String(a),String(b)].sort((x,y)=>x.localeCompare(y));
+ const pair=[String(a),String(b)].sort();
  const clean=value=>value.replace(/[|<>]/g," ").replace(/\\s+/g," ").trim().slice(0,70);
  return clean(pair[0])+" + "+clean(pair[1])+" Fusion";
 }
