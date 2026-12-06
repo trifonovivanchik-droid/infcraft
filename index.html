@@ -511,6 +511,14 @@ Object.assign(emojiMap,{Breeze:"🍃",Sleet:"🌨️",Frost:"🥶",Sunshine:"�
 
 Object.assign(emojiMap,{"The First Spark":"🌠","Origin of Everything":"✨","The First Creator":"👑",Omniverse:"♾️",Moonlight:"🌙","Moonlit Forest":"🌲","Moonlit Sea":"🌊",Stardust:"💫",Wish:"⭐","Shooting Star":"☄️",Starfish:"⭐","Cosmic Time":"⌛","Time Loop":"🔁","Chrono Portal":"🌀",Balance:"⚖️",Nature:"🌿",Evolution:"🧬","Sea Life":"🐠","Coral Kingdom":"🪸",Anglerfish:"🐟","Electric Eel":"⚡",Seagull:"🕊️","Dark Forest":"🌑","Enchanted Forest":"🌳","Fairy Kingdom":"🧚","Star Fairy":"✨","Enchanted Flower":"🌺","World Tree":"🌳","Cosmic Tree":"🌌",Bottle:"🍾","Message in a Bottle":"📜","Time Sand":"⌛",Rune:"🔮","Rune Book":"📖","Ancient Spell":"📜","Dragon Magic":"🐉","Dragon Crystal":"💎",Pearl:"🦪","Moon Pearl":"🌙","Golden Touch":"✨","Golden Crown":"👑","Royal Artifact":"🏆","Thunder Sword":"⚔️","Magic Shield":"🛡️","Dragon Armor":"🐉","Star Knight":"🌟","Time Wizard":"🧙","Mirror Ghost":"👻","Forest Spirit":"🌳","Spirit":"👻","Air Spirit":"🌬️","Water Spirit":"💧","Artificial Intelligence":"🤖","Satellite Network":"🛰️","Digital Camera":"📷","Smart Camera":"📸","Cloud Computing":"☁️","AI Cloud":"🧠","Robot Factory":"🏭",Processor:"💻",Supercomputer:"🖥️",Simulation:"🌀","Virtual Reality":"🥽","VR Game":"🎮","Fantasy Game":"🧙","Obby Master":"🏆","Diamond Pickaxe":"⛏️",Creeper:"🟩","Creeper Blast":"💥","Mined Ore":"⛏️","Smelted Metal":"⚙️","Meme Culture":"😂","Internet Cat":"🐱","Sweet Milk":"🥛","Milk Ice":"🍦","Honey Tea":"🍯","Lemon Tea":"🍋",Lemon:"🍋",Lemonade:"🍋","Frozen Lemonade":"🧊","Banana":"🍌","Banana Shake":"🥤","Baked Apple":"🍎",Toast:"🍞","Cheese Toast":"🧀","Tomato Pie":"🥧","Crispy Pizza":"🍕",Candy:"🍬","Magic Candy":"🍭","Galaxy Ice Cream":"🍦","Iced Cthulhu Coffee":"🧋","Sandstorm":"🌪️","Glass Storm":"🌩️",Maelstrom:"🌀","Sea Monster":"🦑",Obsidian:"⬛","Shadow Crystal":"💎","Dark Crystal":"🌑","Dark Star":"🌟","Void Star":"🕳️","Sky Mountain":"⛰️","Dragon Peak":"🐉","Melting Snow":"💧",Shipwreck:"🚢","Sunken Treasure":"💰","Treasure Map":"🗺️","Pirate Legend":"🏴‍☠️",Jungle:"🌴",Temple:"🏛️","Lost Temple":"🏛️","Ancient Temple":"🏛️","Forgotten Shrine":"🛕","Eldritch Shrine":"🌀",Dreamer:"💭","Dream Star":"⭐","Dream Realm":"🌌","Nightmare World":"🌑","Cthulhu Dimension":"🌀","Mirror Portal":"🪞","Time Gate":"⌛",Multiverse:"♾️" ,Cthulhu:"🐙","Cthulhu Coffee":"☕","Cthulhu Latte":"🧋",Latte:"☕",Espresso:"☕",Americano:"☕",Cappuccino:"☕",Macchiato:"☕",Mocha:"🍫","Mocha Latte":"🍫","Iced Latte":"🧋","Caramel Latte":"☕","Coffee Shop":"🏪",Barista:"🧑‍🍳",Necronomicon:"📕","Eldritch Magic":"🌀",Cultist:"🕯️","Cthulhu Cult":"🕯️",Ritual:"🔮",Summoning:"🌀","Deep One":"🐟",Hybrid:"🧬","Eldritch Dream":"🌌","Nightmare Realm":"🌑","Eldritch Star":"🌟","Cosmic Horror":"👁️","Eldritch Abomination":"👾","Tentacle Beast":"🐙","Abyssal Horror":"🦑","Sunken City":"🏚️","R'lyeh":"🏛️","Sleeping God":"💤","Abyss Mocha":"☕","Skibidi Cthulhu":"🌀","Ender Dragon":"🐉","Dragon Egg":"🥚","Wizard Cat":"🐈‍⬛","Coffee Bot":"🤖","Void Beast":"👾","Forbidden Espresso":"☕"});
 
+// Build the recipe lookup once after every built-in and generated recipe has been added.
+// Sorting both ingredients makes combinations work in either order.
+const recipes = new Map();
+for (const [ingredientA, ingredientB, output] of recipeRows) {
+ const recipeKey = [ingredientA, ingredientB].sort((x,y)=>x.localeCompare(y)).join("|");
+ recipes.set(recipeKey, output);
+}
+
 let discovered = new Set(starter);
 let firstDiscoveries = new Set();
 let workspaceItems = [];
@@ -773,10 +781,11 @@ function combine(a,b){
  selectedId=null;addItem(result,x,y);
 }
 function generateFallback(a,b){
- // Unknown pairs still produce a repeatable discovery, rather than a random result.
- const pool=["Mystery","Crystal","Energy","Magic","Artifact","Portal","Adventure","Treasure","Monster","Technology","Dream","Legend","Dimension","Element"];
- let hash=0;for(const ch of [a,b].sort().join("+"))hash=(hash*31+ch.charCodeAt(0))>>>0;
- return pool[hash%pool.length];
+ // Deterministic on-demand crafting: no giant catalog is loaded into memory.
+ // The sorted pair makes A + B and B + A produce the same result.
+ const pair=[String(a),String(b)].sort((x,y)=>x.localeCompare(y));
+ const clean=value=>value.replace(/[|<>]/g," ").replace(/\\s+/g," ").trim().slice(0,70);
+ return clean(pair[0])+" + "+clean(pair[1])+" Fusion";
 }
 $("workspace").addEventListener("dragover",e=>e.preventDefault());
 $("workspace").addEventListener("drop",e=>{
