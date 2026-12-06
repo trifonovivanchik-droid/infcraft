@@ -791,11 +791,18 @@ function combine(a,b){
  selectedId=null;addItem(result,x,y);
 }
 function generateFallback(a,b){
- // Deterministic on-demand crafting: no giant catalog is loaded into memory.
- // The sorted pair makes A + B and B + A produce the same result.
+ // Procedural crafting creates a stable, pair-specific result only when needed.
  const pair=[String(a),String(b)].sort();
- const clean=value=>value.replace(/[|<>]/g," ").replace(/\\s+/g," ").trim().slice(0,70);
- return clean(pair[0])+" + "+clean(pair[1])+" Fusion";
+ const clean=value=>value.replace(/[|<>]/g," ").replace(/\s+/g," ").trim().slice(0,56);
+ const themes=[
+  ["Ancient","Mythic","Cosmic","Primal","Crystal","Shadow","Solar","Lunar","Quantum","Enchanted","Frozen","Volcanic","Neon","Eternal","Phantom","Golden"],
+  ["Relic","Beast","Core","Realm","Engine","Bloom","Golem","Portal","Storm","Crown","Sprite","Artifact","Dimension","Phoenix","Colossus","Wonder"]
+ ];
+ let hash=2166136261;
+ for(const ch of pair.join("|")){hash^=ch.charCodeAt(0);hash=Math.imul(hash,16777619);}
+ const adjective=themes[0][(hash>>>0)%themes[0].length];
+ const noun=themes[1][((hash>>>8)>>>0)%themes[1].length];
+ return adjective+" "+noun+" — "+clean(pair[0])+" + "+clean(pair[1]);
 }
 $("workspace").addEventListener("dragover",e=>e.preventDefault());
 $("workspace").addEventListener("drop",e=>{
