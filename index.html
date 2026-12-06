@@ -1131,31 +1131,33 @@ const combineBeforeFinalQuest=combine;
 combine=function(a,b){const before=discovered.size;combineBeforeFinalQuest(a,b);if(discovered.size>before){addChestCoins(10);if(chestData.unwrittenStep<1000&&!chestData.unwrittenClaimed){chestData.unwrittenStep=Math.min(1000,chestData.unwrittenStep+1);saveChestData();}if(rollBoundlessDrop()&&!discovered.has("Boundless")){discovered.add("Boundless");firstDiscoveries.add("Boundless");save();renderElements();showToast("🌌 ULTRA-RARE DISCOVERY: BOUNDLESS");}}};
 
 const bossDefs=[
-{id:"slime",name:"Green Slime",emoji:"🟢",clicks:10,coins:35,elementRarity:["Common","Uncommon"]},
-{id:"golem",name:"Stone Golem",emoji:"🗿",clicks:25,coins:120,elementRarity:["Uncommon","Rare","Epic"]},
-{id:"dragon",name:"Ancient Dragon",emoji:"🐉",clicks:55,coins:400,elementRarity:["Rare","Epic","Legendary"]},
-{id:"cosmic",name:"Cosmic Titan",emoji:"🌌",clicks:100,coins:1500,elementRarity:["Epic","Legendary","Mythic","Transcendent"]},
-{id:"hydra",name:"Venom Hydra",emoji:"🐍",clicks:150,coins:2500,elementRarity:["Legendary","Mythic","Transcendent"]},
-{id:"phoenix",name:"Eternal Phoenix",emoji:"🔥",clicks:220,coins:4000,elementRarity:["Mythic","Transcendent","Infinite"]},
-{id:"voidlord",name:"Void Lord",emoji:"👾",clicks:350,coins:7500,elementRarity:["Transcendent","Infinite","Omniversal"]},
-{id:"creator",name:"The First Creator",emoji:"👑",clicks:500,coins:15000,elementRarity:["Infinite","Omniversal","Absolute"]},
-{id:"titan",name:"Abyssal Titan",emoji:"🌊",clicks:650,coins:22000,elementRarity:["Omniversal","Absolute"]},
-{id:"seraph",name:"Fallen Seraph",emoji:"😇",clicks:800,coins:30000,elementRarity:["Omniversal","Absolute"]},
-{id:"devourer",name:"World Devourer",emoji:"🪐",clicks:1000,coins:45000,elementRarity:["Absolute"]},
-{id:"timekeeper",name:"Timekeeper",emoji:"⏳",clicks:1250,coins:65000,elementRarity:["Absolute"]},
-{id:"infinity",name:"INFINITY OVERLORD",emoji:"♾️",clicks:1500,coins:100000,elementRarity:["Absolute"]}
+{id:"slime",name:"Green Slime",emoji:"🟢",clicks:10,coins:35,time:30,elementRarity:["Common","Uncommon"]},
+{id:"golem",name:"Stone Golem",emoji:"🗿",clicks:25,coins:120,time:45,elementRarity:["Uncommon","Rare","Epic"]},
+{id:"dragon",name:"Ancient Dragon",emoji:"🐉",clicks:55,coins:400,time:60,elementRarity:["Rare","Epic","Legendary"]},
+{id:"cosmic",name:"Cosmic Titan",emoji:"🌌",clicks:100,coins:1500,time:75,elementRarity:["Epic","Legendary","Mythic","Transcendent"]},
+{id:"hydra",name:"Venom Hydra",emoji:"🐍",clicks:150,coins:2500,time:90,elementRarity:["Legendary","Mythic","Transcendent"]},
+{id:"phoenix",name:"Eternal Phoenix",emoji:"🔥",clicks:220,coins:4000,time:105,elementRarity:["Mythic","Transcendent","Infinite"]},
+{id:"voidlord",name:"Void Lord",emoji:"👾",clicks:350,coins:7500,time:120,elementRarity:["Transcendent","Infinite","Omniversal"]},
+{id:"creator",name:"The First Creator",emoji:"👑",clicks:500,coins:15000,time:135,elementRarity:["Infinite","Omniversal","Absolute"]},
+{id:"titan",name:"Abyssal Titan",emoji:"🌊",clicks:650,coins:22000,time:150,elementRarity:["Omniversal","Absolute"]},
+{id:"seraph",name:"Fallen Seraph",emoji:"😇",clicks:800,coins:30000,time:165,elementRarity:["Omniversal","Absolute"]},
+{id:"devourer",name:"World Devourer",emoji:"🪐",clicks:1000,coins:45000,time:180,elementRarity:["Absolute"]},
+{id:"timekeeper",name:"Timekeeper",emoji:"⏳",clicks:1250,coins:65000,time:195,elementRarity:["Absolute"]},
+{id:"infinity",name:"INFINITY OVERLORD",emoji:"♾️",clicks:1500,coins:100000,time:210,elementRarity:["Absolute"]}
 ];
-let activeBoss=null,bossHits=0;
+let activeBoss=null,bossHits=0,bossTimer=null,bossTimeLeft=0;
+function bossTimeUp(){if(bossTimer){clearInterval(bossTimer);bossTimer=null;}activeBoss=null;$("bossArena").innerHTML="";$("bossResult").innerHTML='<div class="quest-row"><h3>⏰ Time is up!</h3><p>The boss escaped. Try again!</p><button class="primary" id="bossAgain">Choose another boss</button></div>';$("bossResult").querySelector("#bossAgain").addEventListener("click",()=>{$("bossResult").innerHTML="";renderBosses();});}
+function updateBossTimer(){const el=$("bossTime");if(el)el.textContent="⏱️ "+bossTimeLeft+"s";}
 function renderBosses(){
  $("bossWallet").textContent="🪙 Coins: "+chestData.coins.toLocaleString()+" · Bosses defeated: "+(chestData.bossesDefeated||0);
  $("bossChoices").innerHTML=bossDefs.map(b=>'<div class="boss-card"><div style="font-size:36px">'+b.emoji+'</div><b>'+b.name+'</b><p>❤️ '+b.clicks+' clicks</p><small>Reward: 🪙 '+b.coins+' + element</small><button data-boss="'+b.id+'">Fight!</button></div>').join("");
  $("bossChoices").querySelectorAll("[data-boss]").forEach(btn=>btn.addEventListener("click",()=>startBoss(btn.dataset.boss)));
 }
-function startBoss(id){activeBoss=bossDefs.find(b=>b.id===id);bossHits=0;$("bossResult").innerHTML="";renderBossArena();}
+function startBoss(id){if(bossTimer){clearInterval(bossTimer);bossTimer=null;}activeBoss=bossDefs.find(b=>b.id===id);bossHits=0;bossTimeLeft=activeBoss.time;$("bossResult").innerHTML="";renderBossArena();updateBossTimer();bossTimer=setInterval(()=>{if(!activeBoss){clearInterval(bossTimer);bossTimer=null;return;}bossTimeLeft--;updateBossTimer();if(bossTimeLeft<=0)bossTimeUp();},1000);}
 function renderBossArena(){
  if(!activeBoss){$("bossArena").innerHTML="";return;}
  const left=activeBoss.clicks-bossHits,pct=Math.max(0,left/activeBoss.clicks*100);
- $("bossArena").innerHTML='<div class="boss-arena"><h3>'+activeBoss.name+'</h3><div class="boss-hp"><span style="width:'+pct+'%"></span></div><b>❤️ '+left+' / '+activeBoss.clicks+' HP</b><br><button class="boss-target" id="bossHit" aria-label="Hit boss">'+activeBoss.emoji+'</button><p>Tap the boss to attack!</p></div>';
+ $("bossArena").innerHTML='<div class="boss-arena"><h3>'+activeBoss.name+'</h3><h3 id="bossTime">⏱️ '+bossTimeLeft+'s</h3><div class="boss-hp"><span style="width:'+pct+'%"></span></div><b>❤️ '+left+' / '+activeBoss.clicks+' HP</b><br><button class="boss-target" id="bossHit" aria-label="Hit boss">'+activeBoss.emoji+'</button><p>Tap the boss to attack!</p></div>';
  $("bossHit").addEventListener("click",hitBoss);
 }
 function hitBoss(){
@@ -1164,7 +1166,7 @@ function hitBoss(){
  renderBossArena();
 }
 function defeatBoss(){
- const b=activeBoss;activeBoss=null;
+ if(bossTimer){clearInterval(bossTimer);bossTimer=null;}const b=activeBoss;activeBoss=null;
  addChestCoins(b.coins);
  chestData.bossesDefeated=(chestData.bossesDefeated||0)+1;saveChestData();
  const pool=[];for(let i=0;i<CATALOG_SIZE;i++){const n=catalogElementName(Math.floor(Math.random()*CATALOG_SIZE));if(n&&!discovered.has(n)&&b.elementRarity.includes(rarity(n))&&!pool.includes(n))pool.push(n);if(pool.length>=30)break;}
@@ -1175,7 +1177,7 @@ function defeatBoss(){
  $("bossResult").querySelector("#bossAgain").addEventListener("click",()=>{$("bossResult").innerHTML="";renderBosses();});
  renderBosses();showToast("🏆 "+b.name+" defeated! +"+b.coins+" coins");
 }
-\n$("bossesButton").addEventListener("click",()=>{openPanel("bossesModal");renderBosses();});\n$("closeBosses").addEventListener("click",()=>{$("bossesModal").style.display="none";activeBoss=null;});\n$("chestsButton").addEventListener("click",()=>{openPanel("chestsModal");renderChests();});
+\n$("bossesButton").addEventListener("click",()=>{openPanel("bossesModal");renderBosses();});\n$("closeBosses").addEventListener("click",()=>{$("bossesModal").style.display="none";activeBoss=null;if(bossTimer){clearInterval(bossTimer);bossTimer=null;}});\n$("chestsButton").addEventListener("click",()=>{openPanel("chestsModal");renderChests();});
 $("closeChests").addEventListener("click",()=>{$("chestsModal").style.display="none";});$("closeChestsTop").addEventListener("click",()=>{$("chestsModal").style.display="none";});
 $("unwrittenButton").addEventListener("click",()=>{openPanel("unwrittenModal");renderUnwritten();});
 $("closeUnwritten").addEventListener("click",()=>{$("unwrittenModal").style.display="none";});
