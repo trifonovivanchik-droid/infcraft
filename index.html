@@ -690,11 +690,13 @@ let elementRenderLimit=300;
 function renderElements(){
  const list=$("elements"),q=$("search").value.trim().toLowerCase();
  list.innerHTML="";
- const matches=[];
+ const matches=[];let totalMatches=0;
  for(const name of discovered){
-  if(name.toLowerCase().includes(q))matches.push(name);
-  if(matches.length>=elementRenderLimit)break;
+  if(!name.toLowerCase().includes(q))continue;
+  totalMatches++;
+  if(matches.length<elementRenderLimit)matches.push(name);
  }
+ matches.sort((a,b)=>a.localeCompare(b));
  matches.forEach(name=>{
   const el=document.createElement("div");el.className="element";el.draggable=true;
   el.innerHTML=`<span>${icon(name)}</span><span>${escapeHTML(name)}</span>${rarityHTML(name)}${firstDiscoveries.has(name)?'<span class="first-badge">FIRST</span>':''}`;
@@ -702,7 +704,7 @@ function renderElements(){
   el.addEventListener("click",()=>addItem(name,90+Math.random()*220,80+Math.random()*220));
   list.appendChild(el);
  });
- if(matches.length===elementRenderLimit){
+ if(totalMatches>elementRenderLimit){
   const more=document.createElement("button");more.textContent="Load 300 more";more.style.cssText="width:100%;padding:10px;border:0;border-radius:9px;background:#eee;color:#333;font-weight:700";
   more.addEventListener("click",()=>{elementRenderLimit+=300;renderElements();});list.appendChild(more);
  }
