@@ -2,7 +2,51 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewpo
+// EXPANSION PACK: 4,200 additional craftable elements
+const expansionAdjectives=[
+"Ancient","Aqua","Arctic","Astral","Atomic","Autumn","Azure","Blazing","Blooming","Brilliant",
+"Calm","Crystal","Crimson","Cyber","Dancing","Dark","Dawn","Deep","Dream","Dusk",
+"Electric","Emerald","Enchanted","Endless","Fading","Frozen","Galactic","Golden","Grand","Hidden",
+"Holy","Infinite","Ivory","Jade","Lunar","Misty","Mystic","Neon","Oceanic","Phantom",
+"Radiant","Royal","Ruby","Sacred","Shadow","Shining","Silent","Silver","Solar","Starry",
+"Storm","Summer","Thunder","Timeless","Twilight","Velvet","Violet","Wild","Winter","Wonder",
+"Amber","Celestial","Cosmic","Eternal","Floral","Glowing","Harmonic","Lucky","Primal","Quantum"
+];
+const expansionNouns=[
+"Acorn","Aerie","Amulet","Anchor","Angel","Anomaly","Apple","Archipelago","Arrow","Artifact",
+"Aurora","Avalanche","Beacon","Breeze","Bridge","Canyon","Castle","Cavern","Comet","Compass",
+"Coral","Crown","Crystal","Cyclone","Dagger","Dawn","Delta","Dimension","Dinosaur","Dragon",
+"Echo","Eclipse","Eden","Ember","Empire","Engine","Feather","Festival","Flame","Flower",
+"Fountain","Galaxy","Garden","Geyser","Glacier","Golem","Harbor","Harmony","Horizon","Island",
+"Jewel","Jungle","Kingdom","Lantern","Library","Meteor","Mirage","Monolith","Moon","Nebula",
+"Nest","Oasis","Obelisk","Oracle","Palace","Pearl","Phoenix","Planet","Prism","Pyramid",
+"Reactor","Reef","Relic","River","Sanctuary","Sapphire","Sculpture","Serpent","Ship","Shrine",
+"Signal","Snowflake","Sphere","Spiral","Statue","Temple","Throne","Tornado","Tower","Voyage",
+"Waterfall","Whirlpool","Wilderness","Wizard","World","Zephyr","Ziggurat","Labyrinth","Portal","Machine"
+];
+const expansionBaseNames=[...new Set([...starter,...recipeRows.flatMap(row=>row.slice(0,2)),...recipeRows.map(row=>row[2])])];
+const expansionUsedNames=new Set(recipeRows.map(row=>row[2]));
+let expansionAdded=0, expansionPairIndex=0;
+for(const adjective of expansionAdjectives){
+ for(const noun of expansionNouns){
+  if(expansionAdded>=4200)break;
+  const output=adjective+" "+noun;
+  if(expansionUsedNames.has(output))continue;
+  let a,b,attempts=0;
+  do{
+   const x=(expansionPairIndex*37+attempts*11)%expansionBaseNames.length;
+   const y=(expansionPairIndex*73+attempts*17+1)%expansionBaseNames.length;
+   a=expansionBaseNames[x];b=expansionBaseNames[y];attempts++;
+  }while((a===b||recipes.has([a,b].sort().join("|")))&&attempts<expansionBaseNames.length*2);
+  if(a===b||recipes.has([a,b].sort().join("|")))continue;
+  recipeRows.push([a,b,output]);
+  recipes.set([a,b].sort().join("|"),output);
+  expansionUsedNames.add(output);expansionAdded++;expansionPairIndex++;
+ }
+ if(expansionAdded>=4200)break;
+}
+console.info("Infcraft expansion elements:",expansionAdded);rt" content="width=device-width, initial-scale=1.0">
 <title>Infcraft — Ivan_tr1f0n0v</title>
 <style>
 :root{font-family:Arial,Helvetica,sans-serif;color:#222;background:#f6f6f8}
@@ -436,8 +480,7 @@ const finalTranscendentRows = [
 recipeRows.push(...finalTranscendentRows);
 
 recipeRows.push(["Infinity","Void","Null"],["Null","Creator","The Unwritten"]);
-const recipes = new Map();
-for(const [a,b,result] of recipeRows){recipes.set([a,b].sort().join("|"),result);}
+
 
 const emojiMap = {
 Water:"💧",Fire:"🔥",Earth:"🌍",Wind:"🌬️",Steam:"☁️",Plant:"🌱",Lava:"🌋",Smoke:"💨",Ice:"🧊",Dust:"🌫️",Tree:"🌳",Swamp:"🐊",Snow:"❄️",Stone:"🪨",Metal:"⚙️",Sand:"🏖️",Glass:"🪟",Dune:"🏜️",Ash:"🩶",Fruit:"🍎",Leaf:"🍃",Flower:"🌸",Perfume:"🌺",Mud:"🟤",Brick:"🧱",Wall:"🧱",Sword:"⚔️",Rust:"🟠",Airplane:"✈️",Cloud:"☁️",Rain:"🌧️",Rainbow:"🌈",Lightning:"⚡",Electricity:"🔌",Computer:"💻",Robot:"🤖",Human:"🧑",Fish:"🐟",Shark:"🦈",Bird:"🐦",Eagle:"🦅",Phoenix:"🔥",Forest:"🌲",Wildfire:"🔥",Ocean:"🌊",Island:"🏝️",Wave:"🌊",Energy:"✨",Mountain:"⛰️",Tornado:"🌪️",Power:"🔋",Family:"👨‍👩‍👧",School:"🏫",Hourglass:"⌛",Internet:"🌐","Social Media":"📱",Cyborg:"🦾",Moon:"🌙",Sun:"☀️",Sunflower:"🌻",Desert:"🏜️",Glacier:"🧊",Storm:"⛈️",Salt:"🧂",Tool:"🔨",Wood:"🪵",Campfire:"🏕️",House:"🏠",Magnet:"🧲",Superhero:"🦸",Space:"🚀",Star:"⭐",Galaxy:"🌌",Universe:"🌌",Planet:"🪐","Solar System":"☀️","Black Hole":"⚫",Singularity:"🌀",Eclipse:"🌘",Alien:"👽",UFO:"🛸","Lunar Base":"🌕",Comet:"☄️",Meteor:"☄️",Crater:"🌑",Life:"🧬",Bacteria:"🦠",Animal:"🐾",Dinosaur:"🦖",Lizard:"🦎",Egg:"🥚",Whale:"🐋",Coral:"🪸",Reef:"🪸",Snake:"🐍",Horse:"🐎",Werewolf:"🐺",Bat:"🦇",Vampire:"🧛",Spider:"🕷️",Spiderweb:"🕸️",Pet:"🐾",Dog:"🐶",Cat:"🐱",Magic:"✨",Wizard:"🧙",Unicorn:"🦄",Potion:"🧪",Spell:"📜",Witch:"🧙‍♀️",Dragon:"🐉",Kraken:"🐙",Knight:"🛡️",King:"👑",Kingdom:"🏰",Empire:"🏛️",Ghost:"👻","Haunted House":"🏚️",Death:"💀",Rebirth:"🌱",Pressure:"⬇️",Diamond:"💎",Coal:"🪨",Ore:"⛏️",Gold:"🥇",Coin:"🪙",Jewelry:"💍",Ruby:"❤️",Gem:"💎",Obsidian:"⬛",Blade:"🗡️",Paper:"📄",Book:"📖",Silver:"🥈",Mirror:"🪞",Hurricane:"🌀",Tsunami:"🌊",Sandstorm:"🌪️",Jungle:"🌴",Blizzard:"🌨️",Iceberg:"🧊",River:"🏞️",Canyon:"🏜️",Delta:"🔱",Evaporation:"♨️",Dough:"🥣",Bread:"🍞",Wheat:"🌾",Cheese:"🧀",Sandwich:"🥪",Tomato:"🍅",Pizza:"🍕",Meat:"🥩",Burger:"🍔",Rice:"🍚",Sushi:"🍣","Ice Cream":"🍦",Milk:"🥛",Sugar:"🍬",Cocoa:"🍫",Chocolate:"🍫",Potato:"🥔",Fries:"🍟",Juice:"🧃",Apple:"🍎",Omelette:"🍳",Chef:"👨‍🍳",Food:"🍽️",Restaurant:"🍴",Screen:"🖥️",Website:"🌐",Programmer:"👨‍💻",Phone:"📱",Smartphone:"📱",Wire:"〰️",AI:"🤖",Assistant:"🧠",Viral:"📈",Music:"🎵",Singer:"🎤",Speaker:"🔊",Camera:"📷",Photo:"🖼️",Meme:"😂",Game:"🎮","Video Game":"🕹️",Gamer:"🎮",Roblox:"🎮",Minecraft:"⛏️",Builder:"🧱",Boat:"⛵",Ship:"🚢",Spaceship:"🚀",Axe:"🪓",Home:"🏡",Garden:"🌷",Suburb:"🏘️",Bee:"🐝",Honey:"🍯",Cow:"🐄",Sheep:"🐑",Wool:"🧶",Clothes:"👕",Fashion:"👗",Beach:"🏖️",Vacation:"🏝️",Snowman:"⛄",Skating:"⛸️",Dance:"💃",Seed:"🌰",Erosion:"🏞️",Fossil:"🦴",Oil:"🛢️",Fuel:"⛽",Car:"🚗",Transport:"🚦",Code:"💻"
