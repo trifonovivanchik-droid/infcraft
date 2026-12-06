@@ -43,6 +43,13 @@ main{height:calc(100vh - 64px);display:flex}
 .owner-row{display:flex;gap:8px}.owner-row input{flex:1;min-width:0}
 .small-note{font-size:11px!important;color:#9a6a20!important;background:#fff8e8;padding:9px;border-radius:8px}
 @media(max-width:650px){header{padding:0 6px;gap:4px}.header-right{gap:4px}#ownerButton,#badgesButton,#leaderboardButton{font-size:10px;padding:8px 7px}.logo img{width:82px;height:52px}.owner-name{display:none}.sidebar{width:145px;flex-basis:145px}.element{font-size:11px;padding:7px}.sidebar h3{font-size:14px;padding:12px 9px 8px}#search{margin:0 7px 8px;padding:8px;font-size:12px}.item{font-size:12px;padding:8px 10px}}
+
+#musicPlayer{position:fixed;right:16px;bottom:16px;z-index:30;display:flex;align-items:center;gap:9px;background:#24222a;color:#fff;padding:10px 13px;border:1px solid #ffffff30;border-radius:14px;box-shadow:0 6px 24px #0003;font-size:13px}
+#musicPlayer button{border:0;border-radius:9px;padding:8px 11px;background:#9a70ee;color:white;font-weight:700;cursor:pointer}
+#musicPlayer input{width:86px;accent-color:#b99aff}
+#musicPlayer span{white-space:nowrap}
+@media(max-width:650px){#musicPlayer{right:8px;bottom:8px;padding:8px;gap:6px}#musicPlayer input{width:60px}#musicPlayer span{font-size:11px}}
+
 </style>
 </head>
 <body>
@@ -101,6 +108,15 @@ main{height:calc(100vh - 64px);display:flex}
 <div class="modal-backdrop" id="leaderboardModal"><div class="modal"><h2>🏆 Infcraft Leaderboards</h2><p>🌐 Global player rankings from Infcraft accounts.</p><p class="small-note">Transcendent items are currently craftable in each browser. A true worldwide one-person claim for each item needs a shared server database; local browser storage cannot enforce it.</p><div class="modal-actions" style="margin:10px 0"><button class="secondary lb-tab" data-board="discoveries">🌟 First Discoveries</button><button class="secondary lb-tab" data-board="elements">🧪 Elements</button><button class="secondary lb-tab" data-board="playtime">⏱️ Playtime</button><button class="secondary lb-tab" data-board="badges">🏅 Achievements</button></div><div id="leaderboardContent"></div><div class="modal-actions" style="margin-top:14px"><button class="secondary" id="closeLeaderboard">✕ Close</button></div></div></div>
 
 <div class="modal-backdrop" id="badgesModal"><div class="modal"><h2>🏅 Achievements & Badges</h2><p id="badgeStats"></p><div class="badge-grid" id="badgeGrid"></div><div class="modal-actions" style="margin-top:14px"><button class="secondary" id="closeBadges">✕ Exit Badges</button></div></div></div>
+
+
+<div id="musicPlayer" aria-label="Background music controls">
+  <span>🎵 Squid Battle</span>
+  <button id="musicToggle" type="button">▶ Play</button>
+  <label for="musicVolume">🔊</label>
+  <input id="musicVolume" type="range" min="0" max="1" step="0.01" value="0.35" aria-label="Music volume">
+</div>
+<audio id="backgroundMusic" src="https://ikalabgames.com/assets/bgm/ikalab-battle1.mp3" loop preload="none"></audio>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -773,6 +789,31 @@ auth.onAuthStateChanged(async user=>{
 
 setAuthMode("register");
 renderElements();renderWorkspace();checkBadgeUnlocks();
+
+const backgroundMusic = document.getElementById("backgroundMusic");
+const musicToggle = document.getElementById("musicToggle");
+const musicVolume = document.getElementById("musicVolume");
+backgroundMusic.volume = Number(musicVolume.value);
+musicVolume.addEventListener("input", () => {
+  backgroundMusic.volume = Number(musicVolume.value);
+});
+musicToggle.addEventListener("click", async () => {
+  if (backgroundMusic.paused) {
+    try {
+      await backgroundMusic.play();
+      musicToggle.textContent = "❚❚ Pause";
+    } catch (err) {
+      musicToggle.textContent = "▶ Retry";
+      showToast("Music could not load. Check the audio link and try again.");
+      console.warn("Background music could not start:", err);
+    }
+  } else {
+    backgroundMusic.pause();
+    musicToggle.textContent = "▶ Play";
+  }
+});
+backgroundMusic.addEventListener("ended", () => { musicToggle.textContent = "▶ Play"; });
+
 </script>
 </body>
 </html>
