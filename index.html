@@ -597,8 +597,21 @@ async function reserveNameAndCreateProfile(user,name){
 }
 async function loadCloudProfile(user){
  try{
-  const snap=await db.collection("players").doc(user.uid).get();
-  if(!snap.exists){setAuthStatus("Signed in. Firestore Rules currently prevent loading your cloud profile.");return;}
+  const playerRef=db.collection("players").doc(user.uid);
+  let snap=await playerRef.get();
+  if(!snap.exists){
+   // Existing Firebase accounts may have been created before Firestore Rules were published.
+   // Seed their first cloud document from this browser's local save instead of leaving them stuck.
+   if(!/^[A-Za-z0-9_]{3,20}$/.test(profile.name||"")){
+    setAuthStatus("Signed in, but no cloud profile exists yet. Set a valid player name to create one.");
+    return;
+   }
+   const localData=cloudPayload();
+   localData.createdAt=firebase.firestore.FieldValue.serverTimestamp();
+   await playerRef.set(localData);
+   snap=await playerRef.get();
+   setAuthStatus("☁️ Cloud profile created from this device's save.");
+  }
   const d=snap.data();
   profile={...profile,name:d.name||profile.name,prefix:d.prefix||""};saveProfileLocalOnly();
   if(Array.isArray(d.discovered))discovered=new Set([...starter,...d.discovered]);
