@@ -1250,7 +1250,7 @@ const artifacts=[
 function artifactLuck(){return multi.artifacts.reduce((v,n)=>v+(artifacts.find(a=>a.name===n)?.luck||0),0);}
 function totalLuck(){return petLuck()+artifactLuck();}
 function eggRoll(egg){const entries=egg.odds.map(x=>[x[0],x[1],pets.find(p=>p.id===x[0])?.luck||0]);return luckyPick(entries);}
-function hatchEgg(id){const egg=eggs.find(e=>e.id===id);if(!egg)return;if(chestData.coins<egg.cost){showToast("Not enough coins for this egg!");return;}chestData.coins-=egg.cost;saveChestData();const idPet=eggRoll(egg),pet=pets.find(p=>p.id===idPet);let owned=multi.pets.find(p=>p.id===idPet);if(owned)owned.level=(owned.level||1)+1;else multi.pets.push({id:idPet,level:1});if(!multi.equipped)multi.equipped=idPet;saveMulti();renderMulti();showToast("🥚 Hatched "+pet.emoji+" "+pet.name+(owned?" · duplicate upgraded to Lv."+owned.level:"")+"!");}
+function hatchEgg(id){const egg=eggs.find(e=>e.id===id);if(!egg)return;if(chestData.coins<egg.cost){showToast("Not enough coins for this egg!");return;}chestData.coins-=egg.cost;saveChestData();const idPet=eggRoll(egg),pet=pets.find(p=>p.id===idPet);let owned=multi.pets.find(p=>p.id===idPet);if(owned)owned.level=(owned.level||1)+1;else multi.pets.push({id:idPet,level:1});if(!multi.equipped)multi.equipped=idPet;saveMulti();renderMulti();bindMulti();showToast("🥚 Hatched "+pet.emoji+" "+pet.name+(owned?" · duplicate upgraded to Lv."+owned.level:"")+"!");}
 function renderMulti(){
 const luck=(1+totalLuck())*100;
 $("multiStats").innerHTML="<b>🍀 Total luck: x"+(1+totalLuck()).toFixed(2)+"</b> · Pet bonus: +"+Math.round(petLuck()*100)+"% · All owned pets stack · Artifacts: +"+Math.round(artifactLuck()*100)+"% · 🪙 "+chestData.coins.toLocaleString();
