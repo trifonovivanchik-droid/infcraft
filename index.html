@@ -693,6 +693,7 @@ async function runInfCommand(raw){
  const out=$("commandOutput"); const parts=raw.trim().split(/\s+/); const cmd=(parts.shift()||"").toLowerCase(); const role=roleOf(profile.name); const isOwner=role==="OWNER",isAdmin=role==="ADMIN"; const needOwner=()=>{if(!isOwner)throw Error("OWNER permission required.");}; const needTroll=()=>{if(!isOwner&&!isAdmin)throw Error("ADMIN or OWNER permission required.");if(!trollKeyUnlocked)throw Error("Unlock Troll Panel first: /troll unlock [key].");}; const target=()=>parts.shift();
  try{
  let msg="";
+ if(isAdmin&&["/give","/g","/giveall","/ga"].includes(cmd))throw Error("ADMIN accounts cannot use element-giving commands. OWNER permission required.");
  if(cmd==="/owner"&&parts[0]==="unlock"){parts.shift();if(!isOwnerName(profile.name))throw Error("Only the configured owner account can use this command.");if(parts.join(" ")!==DEMO_OWNER_KEY)throw Error("Incorrect demo owner key.");profile.ownerUnlocked=true;msg="OWNER role unlocked on this device. This demo key is visible in the HTML and is not secure for a public site.";}
  else if(["/help","/h","/owner","/oh","/adminhelp","/ah"].includes(cmd)){msg=commandHelp();}
  else if((cmd==="/inventory"&&parts[0]==="clear")||["/inventoryclear","/ic"].includes(cmd)){if(!confirm("Clear your discovered inventory? This cannot be undone."))return;discovered=new Set(starter);firstDiscoveries.clear();save();renderElements();msg="Your local inventory has been reset.";}
@@ -887,11 +888,13 @@ $("unlock").addEventListener("click",()=>{
  else showToast("This account is not the configured OWNER account.");
 });
 $("giveItem").addEventListener("click",()=>{
+ if(roleOf(profile.name)!=="OWNER"){showToast("⛔ Only the OWNER can give elements.");return;}
  const name=$("giveName").value.trim();if(!name){showToast("Enter an element name first.");return;}
  const clean=name.slice(0,40);discovered.add(clean);save();renderElements();addItem(clean,120+Math.random()*150,90+Math.random()*150);$("giveName").value="";
  showToast(`${icon(clean)} <b>${escapeHTML(clean)}</b> added to your discoveries.`);
 });
 $("giveAllItems").addEventListener("click",()=>{
+ if(roleOf(profile.name)!=="OWNER"){showToast("⛔ Only the OWNER can unlock all elements.");return;}
  const allNames=allRecipeElements();let added=0;
  for(const name of allNames){if(!discovered.has(name)){discovered.add(name);added++;}}
  const wasUnlocked=catalogAllUnlocked;catalogAllUnlocked=true;
