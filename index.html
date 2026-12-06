@@ -50,6 +50,19 @@ main{height:calc(100vh - 64px);display:flex}
 #musicPlayer span{white-space:nowrap}
 @media(max-width:650px){#musicPlayer{padding:3px 4px;gap:3px;font-size:9px}#musicPlayer input{width:35px}#musicPlayer select{max-width:76px;min-width:65px;padding:5px 2px;font-size:9px}#musicPlayer button{padding:5px 5px;font-size:9px}#musicPlayer label{display:none}}
 
+
+#gameTools{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+#gameTools button{border:0;border-radius:8px;padding:8px 9px;background:#282433;color:white;font-weight:700;font-size:11px}
+#gameTools button:hover{filter:brightness(1.2)}
+.game-panel{max-height:85vh;overflow:auto}
+.quest-row,.world-card{border:1px solid #e7e2ef;border-radius:11px;padding:11px;margin:8px 0;background:#faf9fc}
+.quest-row small,.world-card small{color:#777}
+.xpbar{height:10px;border-radius:99px;background:#eee;overflow:hidden;margin:8px 0}
+.xpbar span{display:block;height:100%;background:linear-gradient(90deg,#8055d9,#e879f9);width:0}
+#discoveryFlash{position:fixed;inset:0;pointer-events:none;z-index:30;display:none;background:radial-gradient(circle, #fff7 0%,#a78bfa33 35%,transparent 70%);animation:discoveryPulse .8s ease-out}
+@keyframes discoveryPulse{0%{opacity:0;transform:scale(.6)}35%{opacity:1}100%{opacity:0;transform:scale(1.5)}}
+@media(max-width:650px){#gameTools button{font-size:9px;padding:6px 5px}.owner-name{display:none}}
+
 </style>
 </head>
 <body>
@@ -78,9 +91,9 @@ main{height:calc(100vh - 64px);display:flex}
       <input id="musicVolume" type="range" min="0" max="1" step="0.01" value="0.35" aria-label="Music volume">
     </div>
     
-    <button id="leaderboardButton">🏆 TOP PLAYERS</button>
+    <div id="gameTools"><button id="encyclopediaButton">📖 ENCYCLOPEDIA</button><button id="questsButton">📅 QUESTS</button><button id="worldsButton">🌍 WORLDS</button><button id="leaderboardButton">🏆 TOP PLAYERS</button>
     <button id="badgesButton">🏅 BADGES</button>
-    <button id="ownerButton">👑 OWNER PANEL</button><button id="commandButton" style="border:0;border-radius:9px;background:#30303a;color:#fff;padding:10px 12px;font-weight:700">⌨️ COMMANDS</button>
+    <button id="ownerButton">👑 OWNER PANEL</button><button id="commandButton" style="border:0;border-radius:9px;background:#30303a;color:#fff;padding:10px 12px;font-weight:700">⌨️ COMMANDS</button></div>
   </div>
 </header>
 <main>
@@ -130,6 +143,13 @@ main{height:calc(100vh - 64px);display:flex}
 
 <div class="modal-backdrop" id="badgesModal"><div class="modal"><h2>🏅 Achievements & Badges</h2><p id="badgeStats"></p><div class="badge-grid" id="badgeGrid"></div><div class="modal-actions" style="margin-top:14px"><button class="secondary" id="closeBadges">✕ Exit Badges</button></div></div></div>
 
+
+
+<div id="discoveryFlash"></div>
+<div class="modal-backdrop" id="encyclopediaModal"><div class="modal game-panel"><h2>📖 Element Encyclopedia</h2><p id="encyclopediaStats"></p><input id="encyclopediaSearch" placeholder="Search your discovered elements..."><div id="encyclopediaList"></div><div class="modal-actions"><button class="secondary" id="closeEncyclopedia">Close</button></div></div></div>
+<div class="modal-backdrop" id="questsModal"><div class="modal game-panel"><h2>📅 Daily Quests</h2><p id="questDate"></p><div id="questList"></div><div class="modal-actions"><button class="secondary" id="closeQuests">Close</button></div></div></div>
+<div class="modal-backdrop" id="worldsModal"><div class="modal game-panel"><h2>🌍 Worlds</h2><p>Unlock new worlds by discovering more elements. Choose a world to filter your collection.</p><div id="worldList"></div><div class="modal-actions"><button class="secondary" id="closeWorlds">Close</button></div></div></div>
+<div class="modal-backdrop" id="profileModal"><div class="modal game-panel"><h2>⭐ Player Progress</h2><div id="profileProgress"></div><div class="modal-actions"><button class="secondary" id="closeProfile">Close</button></div></div></div>
 
 <audio id="backgroundMusic" src="https://ikalabgames.com/assets/bgm/ikalab-battle1.mp3" loop preload="none"></audio>
 
@@ -667,12 +687,14 @@ function clickSelect(id){
  selectedId=null;if(a&&b)combine(a,b);
 }
 function combine(a,b){
+ updateQuestProgress("combine");
  const key=[a.name,b.name].sort().join("|");
  let result=recipes.get(key);
  if(!result)result=generateFallback(a.name,b.name);
  const isNew=!discovered.has(result);
  if(isNew){
-  discovered.add(result);firstDiscoveries.add(result);save();renderElements();checkBadgeUnlocks();
+  discovered.add(result);firstDiscoveries.add(result);updateQuestProgress("discover");awardXP(20,"New discovery");save();renderElements();checkBadgeUnlocks();
+  $("discoveryFlash").style.display="block";setTimeout(()=>$("discoveryFlash").style.display="none",800);
   showToast(`🏆 <strong>FIRST DISCOVERY!</strong><br>${icon(result)} ${escapeHTML(result)}`);
  }else showToast(`${icon(result)} ${escapeHTML(a.name)} + ${escapeHTML(b.name)} = <b>${escapeHTML(result)}</b>`);
  const x=(a.x+b.x)/2,y=(a.y+b.y)/2;
@@ -803,7 +825,76 @@ auth.onAuthStateChanged(async user=>{
 });
 
 setAuthMode("register");
+ensureDailyQuests();
 renderElements();renderWorkspace();checkBadgeUnlocks();
+
+
+/* INFCRAFT EXPANSION PACK */
+const XP_KEY="infcraft_expansion_v1";
+let expansion={xp:0,claimed:[],questDay:"",questProgress:{},world:"All"};
+try{expansion={...expansion,...JSON.parse(localStorage.getItem(XP_KEY)||"{}")};}catch(e){}
+function saveExpansion(){localStorage.setItem(XP_KEY,JSON.stringify(expansion));}
+function playerLevel(){return Math.floor(Math.sqrt(expansion.xp/100))+1;}
+function xpForNext(){return playerLevel()*playerLevel()*100;}
+function awardXP(amount,reason){expansion.xp+=amount;saveExpansion();showToast("✨ +"+amount+" XP — "+escapeHTML(reason)+"<br>Level "+playerLevel());}
+function ensureDailyQuests(){
+ const day=new Date().toLocaleDateString("en-CA");
+ if(expansion.questDay!==day){expansion.questDay=day;expansion.questProgress={};expansion.claimed=[];saveExpansion();}
+}
+const dailyQuestDefs=[
+ {id:"discover3",name:"Curious Explorer",desc:"Discover 3 new elements today",goal:3,xp:50},
+ {id:"discover8",name:"Element Hunter",desc:"Discover 8 new elements today",goal:8,xp:120},
+ {id:"craft5",name:"Mix Master",desc:"Perform 5 combinations today",goal:5,xp:75}
+];
+let dailyCombos=0;
+function updateQuestProgress(type){ensureDailyQuests();if(type==="discover"){expansion.questProgress.discover=(expansion.questProgress.discover||0)+1;}if(type==="combine"){expansion.questProgress.craft=(expansion.questProgress.craft||0)+1;}saveExpansion();}
+function renderQuests(){
+ ensureDailyQuests();$("questDate").textContent="Resets daily · Earn XP and level up!";
+ $("questList").innerHTML=dailyQuestDefs.map(q=>{const v=expansion.questProgress[q.id==="craft5"?"craft":"discover"]||0,done=v>=q.goal,claimed=expansion.claimed.includes(q.id);return '<div class="quest-row"><b>'+q.name+'</b><p>'+q.desc+'</p><small>'+Math.min(v,q.goal)+' / '+q.goal+' · Reward: '+q.xp+' XP</small><div class="xpbar"><span style="width:'+Math.min(100,v/q.goal*100)+'%"></span></div><button class="'+(done&&!claimed?"primary":"secondary")+'" '+(!done||claimed?"disabled":"")+' data-claim="'+q.id+'">'+(claimed?"Claimed ✓":done?"Claim reward":"In progress")+'</button></div>';}).join("");
+ $("questList").querySelectorAll("[data-claim]").forEach(b=>b.addEventListener("click",()=>{const q=dailyQuestDefs.find(x=>x.id===b.dataset.claim);if(!q||expansion.claimed.includes(q.id))return;expansion.claimed.push(q.id);awardXP(q.xp,q.name);renderQuests();}));
+}
+function renderEncyclopedia(){
+ const q=$("encyclopediaSearch").value.trim().toLowerCase(),all=[...discovered].sort((a,b)=>a.localeCompare(b));
+ $("encyclopediaStats").textContent=all.length+" / "+(all.length+Math.max(0,120-all.length))+" entries discovered · "+firstDiscoveries.size+" first discoveries";
+ $("encyclopediaList").innerHTML=all.filter(n=>n.toLowerCase().includes(q)).map(n=>'<div class="quest-row"><b>'+icon(n)+' '+escapeHTML(n)+'</b><small> '+rarity(n)+' · '+(firstDiscoveries.has(n)?"First discovery":"Discovered")+'</small></div>').join("")||"<p>No matching elements found.</p>";
+}
+const worldDefs=[
+ {id:"All",name:"🌐 All Worlds",need:0,match:()=>true,desc:"Your complete collection"},
+ {id:"Nature",name:"🌿 Nature",need:0,match:n=>/plant|tree|forest|flower|animal|fish|ocean|water|earth|wind|fire|ice|snow|rain|stone|sand|bird|dog|cat/i.test(n),desc:"Life, landscapes and natural forces"},
+ {id:"Technology",name:"🤖 Technology",need:10,match:n=>/robot|computer|internet|ai|digital|machine|metal|electric|cyber|phone|satellite|processor/i.test(n),desc:"Machines and inventions"},
+ {id:"Space",name:"🚀 Space",need:20,match:n=>/space|star|galaxy|universe|planet|moon|sun|cosmic|black hole|alien|meteor|comet/i.test(n),desc:"Cosmic discoveries"},
+ {id:"Fantasy",name:"🧙 Fantasy",need:30,match:n=>/magic|dragon|wizard|spell|potion|fairy|unicorn|phoenix|kingdom|sword|knight/i.test(n),desc:"Magic and legendary creatures"},
+ {id:"Abyss",name:"🌀 Abyss",need:45,match:n=>/cthulhu|abyss|void|eldritch|kraken|nightmare|r'lyeh|horror/i.test(n),desc:"The strangest secrets"}
+];
+function renderWorlds(){
+ $("worldList").innerHTML=worldDefs.map(w=>{const unlocked=discovered.size>=w.need;return '<div class="world-card"><b>'+w.name+'</b><p>'+w.desc+'</p><small>'+ (w.need? "Unlock at "+w.need+" discoveries":"Available")+'</small><br><button class="'+(expansion.world===w.id?"primary":"secondary")+'" '+(!unlocked?"disabled":"")+' data-world="'+w.id+'">'+(unlocked?(expansion.world===w.id?"Selected ✓":"Enter world"):"🔒 Locked")+'</button></div>';}).join("");
+ $("worldList").querySelectorAll("[data-world]").forEach(b=>b.addEventListener("click",()=>{expansion.world=b.dataset.world;saveExpansion();renderElements();renderWorlds();showToast("🌍 World changed: "+escapeHTML(expansion.world));}));
+}
+function renderElements(){
+ const list=$("elements"),q=$("search").value.trim().toLowerCase();list.innerHTML="";
+ [...discovered].sort((a,b)=>a.localeCompare(b)).filter(n=>n.toLowerCase().includes(q)).filter(n=>{const w=worldDefs.find(x=>x.id===expansion.world)||worldDefs[0];return w.id==="All"||w.match(n);}).forEach(name=>{
+  const el=document.createElement("div");el.className="element";el.draggable=true;
+  el.innerHTML='<span>'+icon(name)+'</span><span>'+escapeHTML(name)+'</span>'+rarityHTML(name)+(firstDiscoveries.has(name)?'<span class="first-badge">FIRST</span>':'');
+  el.addEventListener("dragstart",e=>e.dataTransfer.setData("text/plain",name));el.addEventListener("click",()=>addItem(name,90+Math.random()*220,80+Math.random()*220));list.appendChild(el);
+ });
+ $("count").textContent=discovered.size;updateBadges();
+}
+function showPlayerProgress(){
+ const level=playerLevel(),base=(level-1)*(level-1)*100,next=xpForNext(),pct=Math.min(100,(expansion.xp-base)/(next-base)*100);
+ $("profileProgress").innerHTML='<h3>⭐ Level '+level+'</h3><b>'+expansion.xp+' XP</b><div class="xpbar"><span style="width:'+pct+'%"></span></div><p>'+(next-expansion.xp)+' XP to level '+(level+1)+'</p><p>🧪 '+discovered.size+' elements · 🏆 '+firstDiscoveries.size+' first discoveries · ⏱️ '+formatTime(currentPlayMs())+'</p>';
+}
+function openPanel(id){$(id).style.display="flex";}
+$("encyclopediaButton").addEventListener("click",()=>{openPanel("encyclopediaModal");renderEncyclopedia();});
+$("encyclopediaSearch").addEventListener("input",renderEncyclopedia);
+$("closeEncyclopedia").addEventListener("click",()=>{$("encyclopediaModal").style.display="none";});
+$("questsButton").addEventListener("click",()=>{openPanel("questsModal");renderQuests();});
+$("closeQuests").addEventListener("click",()=>{$("questsModal").style.display="none";});
+$("worldsButton").addEventListener("click",()=>{openPanel("worldsModal");renderWorlds();});
+$("closeWorlds").addEventListener("click",()=>{$("worldsModal").style.display="none";});
+$("closeProfile").addEventListener("click",()=>{$("profileModal").style.display="none";});
+$("count").parentElement.style.cursor="pointer";$("count").parentElement.title="Click to view player level";
+$("count").parentElement.addEventListener("click",()=>{openPanel("profileModal");showPlayerProgress();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".modal-backdrop").forEach(m=>m.style.display="none");});
 
 const backgroundMusic = document.getElementById("backgroundMusic");
 const musicToggle = document.getElementById("musicToggle");
