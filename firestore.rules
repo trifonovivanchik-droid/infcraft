@@ -7,6 +7,11 @@ service cloud.firestore {
     function isGameOwner() {
       return signedIn() && request.auth.uid == "Mrzk1oWT3JNhhp0vnLYgvIbNwgK2";
     }
+    function isGameAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "ADMIN";
+    }
     function validPlayerName(name) {
       return name is string
         && name.size() >= 3
@@ -65,6 +70,12 @@ service cloud.firestore {
         && request.resource.data.firstDiscoveries is list
         && request.resource.data.firstDiscoveries.size() <= 10000
         && request.resource.data.catalogAllUnlocked is bool
+      ) || (
+        isGameAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['prefix', 'updatedAt'])
+        && request.resource.data.prefix is string
+        && request.resource.data.prefix.size() <= 30
+        && request.resource.data.updatedAt is timestamp
       );
       allow delete: if false;
     }
