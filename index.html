@@ -686,29 +686,39 @@ function runInfCommand(raw){
  }catch(e){out.textContent="ERROR: "+e.message;}
 }
 
+const CATALOG_SIZE=500000;
+const catalogPrefixes=["Ancient","Cosmic","Crystal","Shadow","Solar","Lunar","Quantum","Enchanted","Frozen","Volcanic","Neon","Eternal","Phantom","Golden","Mystic","Storm","Nova","Astral","Primal","Cyber"];
+const catalogNouns=["Relic","Beast","Core","Realm","Engine","Bloom","Golem","Portal","Storm","Crown","Sprite","Artifact","Dimension","Phoenix","Colossus","Wonder","Dragon","Machine","Galaxy","Island","Temple","Titan","Crystal","Comet","Garden"];
+function catalogElementName(index){
+ const a=catalogPrefixes[Math.floor(index/catalogNouns.length)%catalogPrefixes.length];
+ const b=catalogNouns[index%catalogNouns.length];
+ const cycle=Math.floor(index/(catalogPrefixes.length*catalogNouns.length))+1;
+ return a+" "+b+" #"+String(cycle).padStart(3,"0")+"-"+String(index+1).padStart(6,"0");
+}
 let elementRenderLimit=300;
 function renderElements(){
  const list=$("elements"),q=$("search").value.trim().toLowerCase();
  list.innerHTML="";
- const matches=[];let totalMatches=0;
- for(const name of discovered){
-  if(!name.toLowerCase().includes(q))continue;
-  totalMatches++;
-  if(matches.length<elementRenderLimit)matches.push(name);
+ const matches=[];
+ const addMatch=name=>{if(name.toLowerCase().includes(q)){if(matches.length<elementRenderLimit)matches.push(name);}};
+ for(const name of discovered)addMatch(name);
+ for(let i=0;i<CATALOG_SIZE&&matches.length<elementRenderLimit;i++){
+  const name=catalogElementName(i);
+  if(!discovered.has(name))addMatch(name);
  }
  matches.sort((a,b)=>a.localeCompare(b));
  matches.forEach(name=>{
   const el=document.createElement("div");el.className="element";el.draggable=true;
   el.innerHTML=`<span>${icon(name)}</span><span>${escapeHTML(name)}</span>${rarityHTML(name)}${firstDiscoveries.has(name)?'<span class="first-badge">FIRST</span>':''}`;
   el.addEventListener("dragstart",e=>e.dataTransfer.setData("text/plain",name));
-  el.addEventListener("click",()=>addItem(name,90+Math.random()*220,80+Math.random()*220));
+  el.addEventListener("click",()=>{if(!discovered.has(name)){discovered.add(name);save();renderElements();}addItem(name,90+Math.random()*220,80+Math.random()*220);});
   list.appendChild(el);
  });
- if(totalMatches>elementRenderLimit){
-  const more=document.createElement("button");more.textContent="Load 300 more";more.style.cssText="width:100%;padding:10px;border:0;border-radius:9px;background:#eee;color:#333;font-weight:700";
-  more.addEventListener("click",()=>{elementRenderLimit+=300;renderElements();});list.appendChild(more);
- }
- $("count").textContent=discovered.size;
+ const more=document.createElement("button");
+ more.textContent="Load 300 more";more.style.cssText="width:100%;padding:10px;border:0;border-radius:9px;background:#eee;color:#333;font-weight:700";
+ more.addEventListener("click",()=>{elementRenderLimit+=300;renderElements();});
+ if(matches.length===elementRenderLimit)list.appendChild(more);
+ $("count").textContent=discovered.size+" discovered · 500,000 catalog elements";
  updateBadges();
 }
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
