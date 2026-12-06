@@ -53,3 +53,36 @@ exports.ownerGiveElement = onCall({ region: "us-central1" }, async (request) => 
 
   return { ok: true, message: "Added " + element + " to " + targetName + "'s cloud inventory." };
 });
+
+
+// Owner-only role management. Roles are stored in server-managed users/{uid} documents.
+exports.setAdminRole = onCall({ region: "us-central1" }, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Sign in first.");
+  }
+  if (request.auth.uid !== OWNER_UID) {
+    throw new HttpsError("permission-denied", "Only the game OWNER can manage admins.");
+  }
+
+  const targetName = String(request.data?.targetName || "").trim();
+  const action = String(request.data?.action || "").toLowerCase();
+  if (!/^[A-Za-z0-9_]{3,20}$/.test(targetName) || !["add", "remove"].includes(action)) {
+    throw new HttpsError("invalid-argument", "Use add/remove with a valid player name.");
+  }
+  const usernameSnap = await db.collection("usernames").doc(targetName.toLowerCase()).get();
+  if (!usernameSnap.exists) {
+    throw new HttpsError("not-found", "Player not found. Check the exact player name.");
+  }
+  const targetUid = usernameSnap.data().uid;
+  if (typeof targetUid !== "string" || !targetUid || targetUid === OWNER_UID) {
+    throw new HttpsError("failed-precondition", "The OWNER account cannot be changed.");
+  }
+
+  const userRef = db.collection("users").doc(targetUid);
+  if (action === "add") {
+    await userRef.set({ role: "ADMIN", name: targetName, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  } else {
+    await userRef.delete();
+  }
+  return { ok: true, role: action === "add" ? "ADMIN" : "PLAYER", targetName };
+});
