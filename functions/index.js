@@ -1,0 +1,55 @@
+const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { initializeApp } = require("firebase-admin/app");
+const { getFirestore, FieldValue, Timestamp } = require("firebase-admin/firestore");
+
+initializeApp();
+const db = getFirestore();
+const OWNER_UID = "Mrzk1oWT3JNhhp0vnLYgvIbNwgK2";
+
+exports.ownerGiveElement = onCall({ region: "us-central1" }, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Sign in to use /give.");
+  }
+  if (request.auth.uid !== OWNER_UID) {
+    throw new HttpsError("permission-denied", "Only the verified game owner can use /give for other players.");
+  }
+
+  const targetName = String(request.data?.targetName || "").trim();
+  const element = String(request.data?.element || "").trim();
+  if (!/^[A-Za-z0-9_]{3,20}$/.test(targetName)) {
+    // Player names follow the game's registration rules.
+    throw new HttpsError("invalid-argument", "Enter a valid player name (3–20 letters, numbers or underscores).");
+  }
+  if (!element || element.length > 60 || /[<>]/.test(element)) {
+    throw new HttpsError("invalid-argument", "Enter a valid element name (1–60 characters).");
+  }
+
+  const usernameRef = db.collection("usernames").doc(targetName.toLowerCase());
+  const usernameSnap = await usernameRef.get();
+  if (!usernameSnap.exists) {
+    throw new HttpsError("not-found", "Player not found. Check the exact player name.");
+  }
+  const targetUid = usernameSnap.data().uid;
+  if (typeof targetUid !== "string" || !targetUid) {
+    throw new HttpsError("failed-precondition", "This player's account record is invalid.");
+  }
+
+  const playerRef = db.collection("players").doc(targetUid);
+  await db.runTransaction(async (tx) => {
+    const playerSnap = await tx.get(playerRef);
+    if (!playerSnap.exists) {
+      throw new HttpsError("not-found", "Player profile not found.");
+    }
+    const data = playerSnap.data();
+    const existing = Array.isArray(data.discovered) ? data.discovered : [];
+    if (existing.some((item) => String(item).toLowerCase() === element.toLowerCase())) {
+      throw new HttpsError("already-exists", targetName + " already has " + element + ".");
+    }
+    tx.update(playerRef, {
+      discovered: FieldValue.arrayUnion(element),
+      updatedAt: Timestamp.now()
+    });
+  });
+
+  return { ok: true, message: "Added " + element + " to " + targetName + "'s cloud inventory." };
+});
