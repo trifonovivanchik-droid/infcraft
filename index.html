@@ -959,7 +959,8 @@ auth.onAuthStateChanged(async user=>{
  catch(err){console.warn("Cloud profile loading timed out:",err.message);setAuthStatus("⚠️ Cloud connection timed out. Your local progress is safe.");}
  finally{clearTimeout(cloudFallback);}
  if(profile.name){$("nameModal").style.display="none";renderAccountHeader();}
-});
+},err=>{console.error("Firebase auth listener error:",err);setAuthStatus("⚠️ Firebase sign-in check failed. Local progress is safe.");});
+setTimeout(()=>{if($("cloudStatus")&&$("cloudStatus").textContent.includes("Checking cloud"))setAuthStatus("⚠️ Firebase did not respond. Check the browser connection or Firebase setup. Local progress is safe.");},8000);
 
 /* INFCRAFT EXPANSION PACK */
 const XP_KEY="infcraft_expansion_v1";
