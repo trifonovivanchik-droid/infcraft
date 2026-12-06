@@ -1182,7 +1182,10 @@ function defeatBoss(){
  $("bossResult").querySelector("#bossAgain").addEventListener("click",()=>{$("bossResult").innerHTML="";renderBosses();});
  renderBosses();showToast("🏆 "+b.name+" defeated! +"+b.coins+" coins");
 }
-\n$("bossesButton").addEventListener("click",()=>{openPanel("bossesModal");renderBosses();});\n$("closeBosses").addEventListener("click",()=>{$("bossesModal").style.display="none";activeBoss=null;if(bossTimer){clearInterval(bossTimer);bossTimer=null;}});\n$("chestsButton").addEventListener("click",()=>{openPanel("chestsModal");renderChests();});
+
+$("bossesButton").addEventListener("click",()=>{openPanel("bossesModal");renderBosses();});
+$("closeBosses").addEventListener("click",()=>{$("bossesModal").style.display="none";activeBoss=null;if(bossTimer){clearInterval(bossTimer);bossTimer=null;}});
+$("chestsButton").addEventListener("click",()=>{openPanel("chestsModal");renderChests();});
 $("closeChests").addEventListener("click",()=>{$("chestsModal").style.display="none";});$("closeChestsTop").addEventListener("click",()=>{$("chestsModal").style.display="none";});
 $("unwrittenButton").addEventListener("click",()=>{openPanel("unwrittenModal");renderUnwritten();});
 $("closeUnwritten").addEventListener("click",()=>{$("unwrittenModal").style.display="none";});
