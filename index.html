@@ -1306,7 +1306,7 @@ const MULTI_KEY="infcraft_multiverse_v1";
 let multi={pets:[],equipped:null,artifacts:[],kingdom:0,prestige:0,dimension:"Origin",survival:{wood:0,stone:0,crystal:0},lastDaily:"",lastEvent:"",lastMeteor:0,corruption:0,marketDay:"",marketStock:[]};
 try{multi={...multi,...JSON.parse(localStorage.getItem(MULTI_KEY)||"{}")};}catch(e){}
 function saveMulti(){localStorage.setItem(MULTI_KEY,JSON.stringify(multi));if(typeof queueCloudSave==="function")queueCloudSave();}
-function petLuck(){return Math.min(5,multi.pets.reduce((sum,owned)=>{const pet=pets.find(p=>p.id===owned.id);return sum+(pet?pet.luck*(1+((owned.level||1)-1)*.12):0);},0));}
+function petLuck(){return Math.min(5,multi.pets.reduce((sum,owned)=>{const pet=pets.find(p=>p.id===owned.id);return sum+(pet?pet.luck*(1+((owned.level||1)-1)*.12)+(owned.mutationBonus||0):0);},0));}
 function luckMultiplier(){return 1+petLuck();}
 function luckyPick(entries){const weights=entries.map(x=>Math.max(.01,x[1])*(1+(x[2]||0)*petLuck()));let roll=Math.random()*weights.reduce((a,b)=>a+b,0);for(let i=0;i<entries.length;i++){roll-=weights[i];if(roll<=0)return entries[i][0];}return entries[entries.length-1][0];}
 const pets=[
