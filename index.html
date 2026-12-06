@@ -575,7 +575,7 @@ function rarity(name){const generatedRarity=catalogRarity(name);if(generatedRari
 function rarityHTML(name){const r=rarity(name);return `<span class="rarity ${r}">${r}</span>`;}
 
 function saveProfile(){localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));queueCloudSave();}
-function cloudPayload(){return {name:profile.name,prefix:profile.prefix||"",discovered:[...discovered],firstDiscoveries:[...firstDiscoveries],workspaceItems,nextId,totalPlayMs:currentPlayMs(),unlockedBadges:[...unlockedBadges],catalogAllUnlocked,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};}
+function cloudPayload(){return {name:profile.name,prefix:profile.prefix||"",discovered:[...discovered],firstDiscoveries:[...firstDiscoveries],workspaceItems,nextId,totalPlayMs:currentPlayMs(),unlockedBadges:[...unlockedBadges],catalogAllUnlocked,expansion:{xp:expansion.xp,claimed:[...expansion.claimed],questDay:expansion.questDay,questProgress:{...expansion.questProgress},world:expansion.world},updatedAt:firebase.firestore.FieldValue.serverTimestamp()};}
 function queueCloudSave(){
  if(!firebaseUser)return;
  clearTimeout(cloudSaveTimer);
@@ -608,6 +608,7 @@ async function loadCloudProfile(user){
   if(Number.isFinite(d.nextId))nextId=d.nextId;
   if(Number.isFinite(d.totalPlayMs))totalPlayMs=d.totalPlayMs;
   if(Array.isArray(d.unlockedBadges))unlockedBadges=new Set(d.unlockedBadges);
+  if(d.expansion && typeof d.expansion==="object"){expansion={...expansion,...d.expansion};saveExpansion();}
   localStorage.setItem(SAVE_KEY,JSON.stringify({discovered:[...discovered],catalogAllUnlocked,firstDiscoveries:[...firstDiscoveries],workspaceItems,nextId,totalPlayMs,unlockedBadges:[...unlockedBadges]}));
   setAuthStatus("☁️ Cloud profile loaded.");renderElements();renderWorkspace();
  }catch(err){console.warn("Cloud profile unavailable:",err.code||err.message);setAuthStatus("Signed in, but Firestore Rules block cloud profile access. Local progress remains available.");}
@@ -946,7 +947,7 @@ auth.onAuthStateChanged(async user=>{
 const XP_KEY="infcraft_expansion_v1";
 let expansion={xp:0,claimed:[],questDay:"",questProgress:{},world:"All"};
 try{expansion={...expansion,...JSON.parse(localStorage.getItem(XP_KEY)||"{}")};}catch(e){}
-function saveExpansion(){localStorage.setItem(XP_KEY,JSON.stringify(expansion));}
+function saveExpansion(){localStorage.setItem(XP_KEY,JSON.stringify(expansion));queueCloudSave();}
 function playerLevel(){return Math.floor(Math.sqrt(expansion.xp/100))+1;}
 function xpForNext(){return playerLevel()*playerLevel()*100;}
 function awardXP(amount,reason){expansion.xp+=amount;saveExpansion();showToast("✨ +"+amount+" XP — "+escapeHTML(reason)+"<br>Level "+playerLevel());}
