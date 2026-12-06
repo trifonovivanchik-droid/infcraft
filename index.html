@@ -951,8 +951,9 @@ $("savePlayerName").addEventListener("click",async()=>{
 });
 auth.onAuthStateChanged(async user=>{
  firebaseUser=user;
- if(!user){if(!profile.name){$("nameModal").style.display="flex";}return;}
- await refreshAccountRole(user);
+ if(!user){cloudReady=false;setAuthStatus("☁️ Not signed in — progress is saved on this device.");if(!profile.name){$("nameModal").style.display="flex";}return;}
+ setAuthStatus("☁️ Connecting to cloud…");
+ try{await refreshAccountRole(user);}catch(err){console.warn("Account role check failed:",err.code||err.message);}
  await loadCloudProfile(user);
  if(profile.name){$("nameModal").style.display="none";renderAccountHeader();}
 });
