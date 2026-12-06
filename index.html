@@ -1223,7 +1223,7 @@ const MULTI_KEY="infcraft_multiverse_v1";
 let multi={pets:[],equipped:null,artifacts:[],kingdom:0,prestige:0,dimension:"Origin",survival:{wood:0,stone:0,crystal:0},lastDaily:"",lastEvent:"",lastMeteor:0,corruption:0,marketDay:"",marketStock:[]};
 try{multi={...multi,...JSON.parse(localStorage.getItem(MULTI_KEY)||"{}")};}catch(e){}
 function saveMulti(){localStorage.setItem(MULTI_KEY,JSON.stringify(multi));if(typeof queueCloudSave==="function")queueCloudSave();}
-function petLuck(){const p=multi.pets.find(x=>x.id===multi.equipped);return p?Math.min(5,p.luck*(1+(p.level-1)*.12)):0;}
+function petLuck(){return Math.min(5,multi.pets.reduce((sum,owned)=>{const pet=pets.find(p=>p.id===owned.id);return sum+(pet?pet.luck*(1+((owned.level||1)-1)*.12):0);},0));}
 function luckMultiplier(){return 1+petLuck();}
 function luckyPick(entries){const weights=entries.map(x=>Math.max(.01,x[1])*(1+(x[2]||0)*petLuck()));let roll=Math.random()*weights.reduce((a,b)=>a+b,0);for(let i=0;i<entries.length;i++){roll-=weights[i];if(roll<=0)return entries[i][0];}return entries[entries.length-1][0];}
 const pets=[
@@ -1253,7 +1253,7 @@ function eggRoll(egg){const entries=egg.odds.map(x=>[x[0],x[1],pets.find(p=>p.id
 function hatchEgg(id){const egg=eggs.find(e=>e.id===id);if(!egg)return;if(chestData.coins<egg.cost){showToast("Not enough coins for this egg!");return;}chestData.coins-=egg.cost;saveChestData();const idPet=eggRoll(egg),pet=pets.find(p=>p.id===idPet);let owned=multi.pets.find(p=>p.id===idPet);if(owned)owned.level=(owned.level||1)+1;else multi.pets.push({id:idPet,level:1});if(!multi.equipped)multi.equipped=idPet;saveMulti();renderMulti();showToast("🥚 Hatched "+pet.emoji+" "+pet.name+(owned?" · duplicate upgraded to Lv."+owned.level:"")+"!");}
 function renderMulti(){
 const luck=(1+totalLuck())*100;
-$("multiStats").innerHTML="<b>🍀 Total luck: x"+(1+totalLuck()).toFixed(2)+"</b> · Pet bonus: +"+Math.round(petLuck()*100)+"% · Artifacts: +"+Math.round(artifactLuck()*100)+"% · 🪙 "+chestData.coins.toLocaleString();
+$("multiStats").innerHTML="<b>🍀 Total luck: x"+(1+totalLuck()).toFixed(2)+"</b> · Pet bonus: +"+Math.round(petLuck()*100)+"% · All owned pets stack · Artifacts: +"+Math.round(artifactLuck()*100)+"% · 🪙 "+chestData.coins.toLocaleString();
 $("petList").innerHTML=eggs.map(e=>'<div class="quest-row"><b>'+e.name+'</b><p>Cost: 🪙 '+e.cost+'</p><small>'+e.odds.map(o=>pets.find(p=>p.id===o[0]).name+": "+o[1]+"%").join(" · ")+'</small><br><button class="primary" data-egg="'+e.id+'">Hatch egg</button></div>').join("")+
 '<h3>🐾 Your pets</h3>'+ (multi.pets.length?multi.pets.map(p=>{const d=pets.find(x=>x.id===p.id);return '<div class="quest-row"><b>'+d.emoji+' '+d.name+' · '+d.rarity+'</b><p>Level '+p.level+' · Luck +'+Math.round(d.luck*(1+(p.level-1)*.12)*100)+'%</p><button class="'+(multi.equipped===p.id?"primary":"secondary")+'" data-equip="'+p.id+'">'+(multi.equipped===p.id?"Equipped ✓":"Equip")+'</button></div>';}).join(""):"<p>No pets yet. Hatch an egg!</p>");
 $("artifactList").innerHTML="<h3>🏺 Artifacts</h3>"+(multi.artifacts.length?multi.artifacts.map(n=>{const a=artifacts.find(x=>x.name===n);return '<div class="quest-row">'+a.emoji+" <b>"+a.name+"</b> — "+a.desc+"</div>";}).join(""):"<p>No artifacts found yet. Explore dungeons and meteor showers.</p>");
