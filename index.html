@@ -939,7 +939,7 @@ auth.onAuthStateChanged(async user=>{
  firebaseUser=user;
  if(!user){if(!profile.name){$("nameModal").style.display="flex";}return;}
  await refreshAccountRole(user);
- if(!profile.name){await loadCloudProfile(user);}
+ await loadCloudProfile(user);
  if(profile.name){$("nameModal").style.display="none";renderAccountHeader();}
 });
 
