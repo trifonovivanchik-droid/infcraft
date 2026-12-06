@@ -44,11 +44,11 @@ main{height:calc(100vh - 64px);display:flex}
 .small-note{font-size:11px!important;color:#9a6a20!important;background:#fff8e8;padding:9px;border-radius:8px}
 @media(max-width:650px){header{padding:0 6px;gap:4px}.header-right{gap:4px}#ownerButton,#badgesButton,#leaderboardButton{font-size:10px;padding:8px 7px}.logo img{width:82px;height:52px}.owner-name{display:none}.sidebar{width:145px;flex-basis:145px}.element{font-size:11px;padding:7px}.sidebar h3{font-size:14px;padding:12px 9px 8px}#search{margin:0 7px 8px;padding:8px;font-size:12px}.item{font-size:12px;padding:8px 10px}}
 
-#musicPlayer{position:static;z-index:6;display:flex;align-items:center;gap:6px;background:#24222a;color:#fff;padding:5px 7px;border:1px solid #ffffff30;border-radius:10px;box-shadow:0 3px 12px #0002;font-size:11px;white-space:nowrap;flex-shrink:0}
+#musicPlayer{position:static;z-index:6;display:flex;align-items:center;gap:5px;background:#24222a;color:#fff;padding:5px 7px;border:1px solid #ffffff30;border-radius:10px;box-shadow:0 3px 12px #0002;font-size:11px;white-space:nowrap;flex-shrink:0}
 #musicPlayer button{border:0;border-radius:7px;padding:6px 8px;background:#9a70ee;color:white;font-weight:700;cursor:pointer;font-size:11px}
-#musicPlayer input{width:58px;accent-color:#b99aff}
+#musicPlayer input{width:58px;accent-color:#b99aff}#musicPlayer select{max-width:112px;min-width:85px;border:0;border-radius:7px;padding:6px;background:#393342;color:#fff;font-size:11px}#musicPlayer button{border:0;border-radius:7px;padding:6px 8px;background:#9a70ee;color:white;font-weight:700;cursor:pointer;font-size:11px}
 #musicPlayer span{white-space:nowrap}
-@media(max-width:650px){#musicPlayer{padding:4px 5px;gap:4px;font-size:9px}#musicPlayer input{width:42px}#musicPlayer span{font-size:9px}#musicPlayer button{padding:5px 6px;font-size:9px}#musicPlayer label{display:none}}
+@media(max-width:650px){#musicPlayer{padding:3px 4px;gap:3px;font-size:9px}#musicPlayer input{width:35px}#musicPlayer select{max-width:76px;min-width:65px;padding:5px 2px;font-size:9px}#musicPlayer button{padding:5px 5px;font-size:9px}#musicPlayer label{display:none}}
 
 </style>
 </head>
@@ -58,8 +58,22 @@ main{height:calc(100vh - 64px);display:flex}
   <div class="header-right">
     <div class="owner-name">Created by <b>👑 Ivan_tr1f0n0v</b></div>
     <div id="musicPlayer" aria-label="Background music controls">
-      <span>🎵 Squid Battle</span>
-      <button id="musicToggle" type="button">▶ Play</button>
+      <button id="musicPrev" type="button" aria-label="Previous track">⏮</button>
+      <select id="musicTrack" aria-label="Choose music track">
+        <option value="0">🎵 Squid Battle</option>
+        <option value="1">🎵 Ikadoku</option>
+        <option value="2">🎵 Battle 4</option>
+        <option value="3">🎵 Battle 5</option>
+        <option value="4">🎵 Battle 6</option>
+        <option value="5">🎵 Battle 7</option>
+        <option value="6">🎵 Battle 8</option>
+        <option value="7">🎵 Battle 9</option>
+        <option value="8">🎵 Battle 10</option>
+        <option value="9">🎵 Battle 11</option>
+        <option value="10">🎵 Battle 12</option>
+      </select>
+      <button id="musicNext" type="button" aria-label="Next track">⏭</button>
+      <button id="musicToggle" type="button">▶</button>
       <label for="musicVolume">🔊</label>
       <input id="musicVolume" type="range" min="0" max="1" step="0.01" value="0.35" aria-label="Music volume">
     </div>
@@ -794,26 +808,69 @@ renderElements();renderWorkspace();checkBadgeUnlocks();
 const backgroundMusic = document.getElementById("backgroundMusic");
 const musicToggle = document.getElementById("musicToggle");
 const musicVolume = document.getElementById("musicVolume");
+const musicTrack = document.getElementById("musicTrack");
+const musicPrev = document.getElementById("musicPrev");
+const musicNext = document.getElementById("musicNext");
+const musicTracks = [
+  {name:"Squid Battle",url:"https://ikalabgames.com/assets/bgm/ikalab-battle1.mp3"},
+  {name:"Ikadoku",url:"https://ikalabgames.com/assets/bgm/ikalab-ikadoku.mp3"},
+  {name:"Battle 4",url:"https://ikalabgames.com/assets/bgm/ikalab-battle4.mp3"},
+  {name:"Battle 5",url:"https://ikalabgames.com/assets/bgm/ikalab-battle5.mp3"},
+  {name:"Battle 6",url:"https://ikalabgames.com/assets/bgm/ikalab-battle6.mp3"},
+  {name:"Battle 7",url:"https://ikalabgames.com/assets/bgm/ikalab-battle7.mp3"},
+  {name:"Battle 8",url:"https://ikalabgames.com/assets/bgm/ikalab-battle8.mp3"},
+  {name:"Battle 9",url:"https://ikalabgames.com/assets/bgm/ikalab-battle9.mp3"},
+  {name:"Battle 10",url:"https://ikalabgames.com/assets/bgm/ikalab-battle10.mp3"},
+  {name:"Battle 11",url:"https://ikalabgames.com/assets/bgm/ikalab-battle11.mp3"},
+  {name:"Battle 12",url:"https://ikalabgames.com/assets/bgm/ikalab-battle12.mp3"}
+];
+let currentTrackIndex = 0;
+let musicWantsPlayback = false;
 backgroundMusic.volume = Number(musicVolume.value);
+function setMusicTrack(index, keepPlaying = musicWantsPlayback) {
+  currentTrackIndex = (index + musicTracks.length) % musicTracks.length;
+  musicTrack.value = String(currentTrackIndex);
+  backgroundMusic.pause();
+  backgroundMusic.src = musicTracks[currentTrackIndex].url;
+  backgroundMusic.load();
+  musicToggle.textContent = "▶";
+  if (keepPlaying) {
+    backgroundMusic.play().then(() => {
+      musicToggle.textContent = "❚❚";
+    }).catch(err => {
+      musicToggle.textContent = "▶";
+      showToast("This track could not load. Try another one.");
+      console.warn("Music track could not start:", err);
+    });
+  }
+}
 musicVolume.addEventListener("input", () => {
   backgroundMusic.volume = Number(musicVolume.value);
 });
+musicTrack.addEventListener("change", () => setMusicTrack(Number(musicTrack.value)));
+musicPrev.addEventListener("click", () => setMusicTrack(currentTrackIndex - 1));
+musicNext.addEventListener("click", () => setMusicTrack(currentTrackIndex + 1));
 musicToggle.addEventListener("click", async () => {
   if (backgroundMusic.paused) {
     try {
+      musicWantsPlayback = true;
       await backgroundMusic.play();
-      musicToggle.textContent = "❚❚ Pause";
+      musicToggle.textContent = "❚❚";
     } catch (err) {
-      musicToggle.textContent = "▶ Retry";
+      musicWantsPlayback = false;
+      musicToggle.textContent = "▶";
       showToast("Music could not load. Check the audio link and try again.");
       console.warn("Background music could not start:", err);
     }
   } else {
+    musicWantsPlayback = false;
     backgroundMusic.pause();
-    musicToggle.textContent = "▶ Play";
+    musicToggle.textContent = "▶";
   }
 });
-backgroundMusic.addEventListener("ended", () => { musicToggle.textContent = "▶ Play"; });
+backgroundMusic.addEventListener("ended", () => {
+  setMusicTrack(currentTrackIndex + 1, true);
+});
 
 </script>
 </body>
