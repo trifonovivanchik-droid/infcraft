@@ -520,6 +520,7 @@ for (const [ingredientA, ingredientB, output] of recipeRows) {
 }
 
 let discovered = new Set(starter);
+let catalogAllUnlocked = false;
 let firstDiscoveries = new Set();
 let workspaceItems = [];
 let nextId = 1;
@@ -533,6 +534,7 @@ let badgeToastSeen = new Set();
 try{
  const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
  if(saved?.discovered) discovered=new Set([...starter,...saved.discovered]);
+ if(saved?.catalogAllUnlocked===true) catalogAllUnlocked=true;
  if(saved?.firstDiscoveries) firstDiscoveries=new Set(saved.firstDiscoveries);
  if(Array.isArray(saved?.workspaceItems)) workspaceItems=saved.workspaceItems;
  if(Number.isFinite(saved?.nextId)) nextId=saved.nextId;
@@ -544,7 +546,7 @@ const $=id=>document.getElementById(id);
 function icon(name){return emojiMap[name]||"✨";}
 function currentPlayMs(){return totalPlayMs+(document.hidden?0:Date.now()-sessionStartedAt);}
 function save(){
- try{localStorage.setItem(SAVE_KEY,JSON.stringify({discovered:[...discovered],firstDiscoveries:[...firstDiscoveries],workspaceItems,nextId,totalPlayMs:currentPlayMs(),unlockedBadges:[...unlockedBadges]}));queueCloudSave();}
+ try{localStorage.setItem(SAVE_KEY,JSON.stringify({discovered:[...discovered],catalogAllUnlocked,firstDiscoveries:[...firstDiscoveries],workspaceItems,nextId,totalPlayMs:currentPlayMs(),unlockedBadges:[...unlockedBadges]}));queueCloudSave();}
  catch(err){showToast("Could not save progress in this browser.");}
 }
 function showToast(html){
@@ -572,7 +574,7 @@ function rarity(name){if(unknownNames.has(name))return "???";if(secretNames.has(
 function rarityHTML(name){const r=rarity(name);return `<span class="rarity ${r}">${r}</span>`;}
 
 function saveProfile(){localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));queueCloudSave();}
-function cloudPayload(){return {name:profile.name,prefix:profile.prefix||"",discovered:[...discovered],firstDiscoveries:[...firstDiscoveries],workspaceItems,nextId,totalPlayMs:currentPlayMs(),unlockedBadges:[...unlockedBadges],updatedAt:firebase.firestore.FieldValue.serverTimestamp()};}
+function cloudPayload(){return {name:profile.name,prefix:profile.prefix||"",discovered:[...discovered],firstDiscoveries:[...firstDiscoveries],workspaceItems,nextId,totalPlayMs:currentPlayMs(),unlockedBadges:[...unlockedBadges],catalogAllUnlocked,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};}
 function queueCloudSave(){
  if(!firebaseUser)return;
  clearTimeout(cloudSaveTimer);
@@ -599,12 +601,13 @@ async function loadCloudProfile(user){
   const d=snap.data();
   profile={...profile,name:d.name||profile.name,prefix:d.prefix||""};saveProfileLocalOnly();
   if(Array.isArray(d.discovered))discovered=new Set([...starter,...d.discovered]);
+  if(d.catalogAllUnlocked===true)catalogAllUnlocked=true;
   if(Array.isArray(d.firstDiscoveries))firstDiscoveries=new Set(d.firstDiscoveries);
   if(Array.isArray(d.workspaceItems))workspaceItems=d.workspaceItems;
   if(Number.isFinite(d.nextId))nextId=d.nextId;
   if(Number.isFinite(d.totalPlayMs))totalPlayMs=d.totalPlayMs;
   if(Array.isArray(d.unlockedBadges))unlockedBadges=new Set(d.unlockedBadges);
-  localStorage.setItem(SAVE_KEY,JSON.stringify({discovered:[...discovered],firstDiscoveries:[...firstDiscoveries],workspaceItems,nextId,totalPlayMs,unlockedBadges:[...unlockedBadges]}));
+  localStorage.setItem(SAVE_KEY,JSON.stringify({discovered:[...discovered],catalogAllUnlocked,firstDiscoveries:[...firstDiscoveries],workspaceItems,nextId,totalPlayMs,unlockedBadges:[...unlockedBadges]}));
   setAuthStatus("☁️ Cloud profile loaded.");renderElements();renderWorkspace();
  }catch(err){console.warn("Cloud profile unavailable:",err.code||err.message);setAuthStatus("Signed in, but Firestore Rules block cloud profile access. Local progress remains available.");}
 }
@@ -643,7 +646,7 @@ function runInfCommand(raw){
  if(cmd==="/owner"&&parts[0]==="unlock"){parts.shift();if(!isOwnerName(profile.name))throw Error("Only the configured owner account can use this command.");if(parts.join(" ")!==DEMO_OWNER_KEY)throw Error("Incorrect demo owner key.");profile.ownerUnlocked=true;msg="OWNER role unlocked on this device. This demo key is visible in the HTML and is not secure for a public site.";}
  else if(["/help","/h","/owner","/oh","/adminhelp","/ah"].includes(cmd)){msg=commandHelp();}
  else if((cmd==="/inventory"&&parts[0]==="clear")||["/inventoryclear","/ic"].includes(cmd)){if(!confirm("Clear your discovered inventory? This cannot be undone."))return;discovered=new Set(starter);firstDiscoveries.clear();save();renderElements();msg="Your local inventory has been reset.";}
- else if(["/inventory","/inv"].includes(cmd)){msg=`Your inventory: ${discovered.size} discovered elements.`;}
+ else if(["/inventory","/inv"].includes(cmd)){msg=`Your inventory: ${catalogAllUnlocked?CATALOG_SIZE+discovered.size:discovered.size} discovered elements.`;}
  else if(["/profile","/prof"].includes(cmd)){msg=`Name: ${profile.name}\nRole: ${role}\nPrefix: ${profile.prefix||"(none)"}\nElements: ${discovered.size}`;}
  else if(["/leaderboard","/lb"].includes(cmd)){msg="Opening leaderboard.";$("leaderboardModal").style.display="flex";renderLeaderboard("discoveries");}
  else if(["/raritytop","/rt"].includes(cmd)){const limits={Transcendent:10,Infinite:7,Omniversal:5,Absolute:3,Unreal:1};msg="RARITY TOP (local preview)\n"+Object.entries(limits).map(([r,n])=>`${r}: maximum ${n} worldwide`).join("\n")+"\nWorldwide claims activate only after Firebase backend is configured.";}
@@ -655,7 +658,7 @@ function runInfCommand(raw){
   else if(sub==="set"||sub==="/rs"){let n=target(),r=target();if(r==="ADMIN"){profile.admins=[...new Set([...profile.admins,n])];msg=`${n} is now ADMIN.`;}else msg="Only ADMIN assignment is supported in this prototype; OWNER is reserved.";}
   else if(sub==="remove"||sub==="/rr"){let n=target();profile.admins=profile.admins.filter(x=>x!==n);msg=`Special rank removed from ${n}.`;}
   else if(sub==="/give"||sub==="/g"){let n=target(),element=parts.join(" ");if(!n||!element)throw Error("Usage: /give [name] [element]");if(n===profile.name){discovered.add(element);save();renderElements();msg=`Added ${element} to your local collection. Other-player delivery needs Firebase.`;}else msg="Giving items to other players requires the Firebase backend.";}
-  else if(sub==="/giveall"||sub==="/ga"){let n=target();if(n===profile.name){for(const x of allRecipeElements())discovered.add(x);save();renderElements();msg="All recipe elements added to your local collection.";}else msg="Giving items to other players requires Firebase.";}
+  else if(sub==="/giveall"||sub==="/ga"){let n=target();if(n===profile.name){for(const x of allRecipeElements())discovered.add(x);catalogAllUnlocked=true;save();renderElements();msg="All 500,000 catalog elements and built-in recipe elements unlocked for your local collection.";}else msg="Giving items to other players requires Firebase.";}
   else if(sub==="/clear"||sub==="/cl"){let n=target();if(n===profile.name){if(confirm("Clear your discovered elements?")){discovered=new Set(starter);firstDiscoveries.clear();save();renderElements();msg="Your inventory was cleared.";}}else msg="Clearing another player's inventory requires Firebase.";}
   else if(sub==="ban"||sub==="/pb"||sub==="unban"||sub==="/pu"||sub==="/ipban"||sub==="/ib"||sub==="/ipunban"||sub==="/iub"){msg="Account/IP moderation requires secure Firebase server functions; it is not simulated locally.";}
   else if(sub==="info"){let n=target();msg=n===profile.name?`Name ${profile.name}; role ${role}; ${discovered.size} elements.`:`${n}: player lookup requires Firebase.`;}
@@ -674,11 +677,17 @@ function runInfCommand(raw){
   }
  }
  else if(["/prefix","/pg","/pr","/pl","/pc","/pd","/myprefix","/mp","/mpr"].includes(cmd)){
-  let action=cmd==="/prefix"?parts.shift():cmd; if(["/pg","give","/pr","remove","/pc","custom","/pd","duration"].includes(action)&&!isOwner)throw Error("Only OWNER can manage other players' prefixes.");
-  if(action==="/mp"||action==="/myprefix"){profile.prefix=parts.join(" ").slice(0,24);saveProfile();msg=`Your prefix is ${profile.prefix||"(none)"}. Your ${role} role is unchanged.`;}
-  else if(action==="/mpr"||(action==="reset"&&cmd==="/myprefix")){profile.prefix="";saveProfile();msg=`Prefix reset. You remain ${role}.`;}
+  let action=cmd==="/prefix"?parts.shift():cmd;
+  if(action==="/mp"||action==="/myprefix"){
+   const value=parts.join(" ").trim().slice(0,24);
+   profile.prefix=value;saveProfile();renderAccountHeader();
+   msg=value?`Your custom prefix is now "${value}". Your ${role} role is unchanged.`:`Your custom prefix is cleared. Your ${role} role is unchanged.`;
+  }
+  else if(action==="/mpr"||(action==="reset"&&cmd==="/myprefix")){profile.prefix="";saveProfile();renderAccountHeader();msg=`Prefix reset. You remain ${role}.`;}
   else if(action==="/pl"||action==="list"){msg="Built-in prefixes: OWNER, ADMIN, LEGEND, DESTROYER, NOOB, POTATO, BOT, SUS, SKIBIDI, UNLUCKY.";}
-  else msg="Managing another player's prefix and timed prefixes requires Firebase.";
+  else if(["/pg","give","/pr","remove","/pc","custom","/pd","duration"].includes(action)){
+   needOwner();msg="Managing another player's prefix and timed prefixes requires Firebase.";
+  }else msg="Use /myprefix [text] to set your own custom prefix, or /myprefix reset to clear it.";
  }
  else if(["/security","/sl","/su","/sok","/stk","/sk"].includes(cmd)){needOwner();msg="Security keys and panel locks must be handled by Firebase server functions; local HTML cannot secure them.";}
  else throw Error("Unknown command. Type /help.");
@@ -704,7 +713,7 @@ function renderElements(){
  for(const name of discovered)addMatch(name);
  for(let i=0;i<CATALOG_SIZE&&matches.length<elementRenderLimit;i++){
   const name=catalogElementName(i);
-  if(!discovered.has(name))addMatch(name);
+  if(catalogAllUnlocked||!discovered.has(name))addMatch(name);
  }
  matches.sort((a,b)=>a.localeCompare(b));
  matches.forEach(name=>{
@@ -718,7 +727,7 @@ function renderElements(){
  more.textContent="Load 300 more";more.style.cssText="width:100%;padding:10px;border:0;border-radius:9px;background:#eee;color:#333;font-weight:700";
  more.addEventListener("click",()=>{elementRenderLimit+=300;renderElements();});
  if(matches.length===elementRenderLimit)list.appendChild(more);
- $("count").textContent=discovered.size+" discovered · 500,000 catalog elements";
+ $("count").textContent=(catalogAllUnlocked?CATALOG_SIZE+discovered.size:discovered.size)+" discovered · 500,000 catalog elements";
  updateBadges();
 }
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -836,12 +845,11 @@ $("giveItem").addEventListener("click",()=>{
  showToast(`${icon(clean)} <b>${escapeHTML(clean)}</b> added to your discoveries.`);
 });
 $("giveAllItems").addEventListener("click",()=>{
- const allNames=new Set(starter);
- for(const [a,b,result] of recipeRows){allNames.add(a);allNames.add(b);allNames.add(result);}
- let added=0;
+ const allNames=allRecipeElements();let added=0;
  for(const name of allNames){if(!discovered.has(name)){discovered.add(name);added++;}}
+ const wasUnlocked=catalogAllUnlocked;catalogAllUnlocked=true;
  save();renderElements();checkBadgeUnlocks();
- showToast(`⚡ <b>ALL ELEMENTS UNLOCKED!</b><br>${allNames.size} elements in your collection · ${added} newly added`);
+ showToast(`⚡ <b>ALL ELEMENTS UNLOCKED!</b><br>500,000 catalog elements + ${allNames.size} built-in recipe elements · ${added+(wasUnlocked?0:500000)} newly unlocked`);
 });
 $("ownerKey").addEventListener("keydown",e=>{if(e.key==="Enter")$("unlock").click();});
 const badgeDefinitions=[
