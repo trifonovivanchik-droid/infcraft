@@ -446,6 +446,32 @@ const maxPairs=new Set(recipeRows.map(r=>r.slice(0,2).sort().join("|")));
 let maxAdded=0,maxPair=0;
 for(const adj of maxExpansionAdjectives){for(const noun of maxExpansionNouns){if(maxAdded>=10000)break;const out=adj+" "+noun;if(maxOutputs.has(out))continue;let a=maxBase[(maxPair*37)%maxBase.length],b=maxBase[(maxPair*73+1)%maxBase.length];maxPair++;if(a===b||maxPairs.has([a,b].sort().join("|")))continue;maxPairs.add([a,b].sort().join("|"));maxOutputs.add(out);recipeRows.push([a,b,out]);maxAdded++;}if(maxAdded>=10000)break;}
 console.info("Infcraft extra elements added:",maxAdded);
+ 
+// ULTRA EXPANSION: add up to 50,000 more unique outputs.
+// Ingredients grow as new elements are created, so the recipe-pair pool expands too.
+const ultraBase=[...new Set([...starter,...recipeRows.flatMap(r=>r.slice(0,2)),...recipeRows.map(r=>r[2])])];
+const ultraNames=new Set(recipeRows.map(r=>r[2]));
+const ultraPairs=new Set(recipeRows.map(r=>r.slice(0,2).sort().join("|")));
+let ultraAdded=0,ultraIndex=0;
+outerUltra: for(const adj of maxExpansionAdjectives){
+ for(const noun of maxExpansionNouns){
+  const out=adj+" "+noun;
+  if(ultraNames.has(out))continue;
+  let a,b,tries=0,pair;
+  do{
+   const x=(ultraIndex*97+tries*31)%ultraBase.length;
+   const y=(ultraIndex*193+tries*47+1)%ultraBase.length;
+   a=ultraBase[x];b=ultraBase[y];pair=[a,b].sort().join("|");tries++;
+  }while((a===b||ultraPairs.has(pair))&&tries<100);
+  ultraIndex++;
+  if(a===b||ultraPairs.has(pair))continue;
+  ultraPairs.add(pair);ultraNames.add(out);
+  recipeRows.push([a,b,out]);ultraBase.push(out);ultraAdded++;
+  if(ultraAdded>=50000)break outerUltra;
+ }
+}
+console.info("Infcraft ultra expansion elements:",ultraAdded);
+
 
 
 
