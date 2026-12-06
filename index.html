@@ -63,7 +63,7 @@ main{height:calc(100vh - 64px);display:flex}
 @keyframes discoveryPulse{0%{opacity:0;transform:scale(.6)}35%{opacity:1}100%{opacity:0;transform:scale(1.5)}}
 @media(max-width:650px){#gameTools button{font-size:9px;padding:6px 5px}.owner-name{display:none}}
 
-.chest-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:14px 0}.chest-card{background:#171522;border:1px solid #51436f;border-radius:12px;padding:12px;color:#fff}.chest-card button{width:100%;margin-top:9px;border:0;border-radius:8px;padding:9px;background:#8055d9;color:white;font-weight:700}.chest-card small{color:#c8bddc}#unwrittenProgress{background:#191624;border-radius:12px;padding:14px;margin:12px 0;color:#fff}.unwritten-bar{height:13px;background:#393344;border-radius:20px;overflow:hidden;margin:10px 0}.unwritten-bar span{display:block;height:100%;background:linear-gradient(90deg,#8055d9,#e879f9)}.currency-pill{display:inline-block;background:#fff4cf;color:#765000;border-radius:20px;padding:5px 10px;font-weight:800}.rarity.Divine{background:#f3e8ff;color:#6b21a8}.rarity.Celestial{background:#dbeafe;color:#1d4ed8}.rarity.Eternal{background:#ede9fe;color:#5b21b6}.rarity.Forbidden{background:#7f1d1d;color:#fff}.rarity.Secret{background:#1f2937;color:#f9fafb}.rarity.\\?\\?\\?{background:linear-gradient(90deg,#111827,#7c3aed,#ec4899);color:#fff;font-weight:900;animation:unknownGlow 2s infinite alternate}@keyframes unknownGlow{from{filter:drop-shadow(0 0 2px #8b5cf6)}to{filter:drop-shadow(0 0 9px #ec4899)}}.rarity.Astral{background:linear-gradient(90deg,#0f766e,#67e8f9);color:#042f2e}.rarity.Prismatic{background:linear-gradient(90deg,#7c3aed,#ec4899,#facc15);color:#fff}.rarity.Exalted{background:linear-gradient(90deg,#713f12,#fbbf24);color:#271400}.rarity.Paradox{background:linear-gradient(90deg,#111827,#7c3aed,#06b6d4);color:#fff}.rarity.Boundless{background:linear-gradient(90deg,#000,#fff,#7c3aed);color:#31105b;border:1px solid #a78bfa;text-shadow:0 1px 2px #fff}</style>
+.chest-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:14px 0}.chest-card{background:#171522;border:1px solid #51436f;border-radius:12px;padding:12px;color:#fff}.chest-card button{width:100%;margin-top:9px;border:0;border-radius:8px;padding:9px;background:#8055d9;color:white;font-weight:700}.chest-card small{color:#c8bddc}#unwrittenProgress{background:#191624;border-radius:12px;padding:14px;margin:12px 0;color:#fff}.unwritten-bar{height:13px;background:#393344;border-radius:20px;overflow:hidden;margin:10px 0}.unwritten-bar span{display:block;height:100%;background:linear-gradient(90deg,#8055d9,#e879f9)}.currency-pill{display:inline-block;background:#fff4cf;color:#765000;border-radius:20px;padding:5px 10px;font-weight:800}.rarity.Divine{background:#f3e8ff;color:#6b21a8}.rarity.Celestial{background:#dbeafe;color:#1d4ed8}.rarity.Eternal{background:#ede9fe;color:#5b21b6}.rarity.Forbidden{background:#7f1d1d;color:#fff}.rarity.Secret{background:#1f2937;color:#f9fafb}.rarity.\\?\\?\\?{background:linear-gradient(90deg,#111827,#7c3aed,#ec4899);color:#fff;font-weight:900;animation:unknownGlow 2s infinite alternate}@keyframes unknownGlow{from{filter:drop-shadow(0 0 2px #8b5cf6)}to{filter:drop-shadow(0 0 9px #ec4899)}}.rarity.Astral{background:linear-gradient(90deg,#0f766e,#67e8f9);color:#042f2e}.rarity.Prismatic{background:linear-gradient(90deg,#7c3aed,#ec4899,#facc15);color:#fff}.rarity.Exalted{background:linear-gradient(90deg,#713f12,#fbbf24);color:#271400}.rarity.Paradox{background:linear-gradient(90deg,#111827,#7c3aed,#06b6d4);color:#fff}.rarity.Boundless{background:linear-gradient(90deg,#000,#fff,#7c3aed);color:#31105b;border:1px solid #a78bfa;text-shadow:0 1px 2px #fff}\n.boss-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:12px 0}.boss-card{background:#171522;color:#fff;border:1px solid #67508d;border-radius:12px;padding:12px;text-align:center}.boss-card button{width:100%;margin-top:9px;background:#8055d9;color:#fff;border:0;border-radius:8px;padding:9px;font-weight:800}.boss-arena{background:#211a30;border:1px solid #8060a8;border-radius:14px;padding:16px;text-align:center;margin-top:12px;color:#fff}.boss-target{font-size:64px;border:0;background:transparent;cursor:pointer;touch-action:manipulation;padding:8px 24px}.boss-hp{height:14px;background:#493b58;border-radius:20px;overflow:hidden;margin:10px 0}.boss-hp span{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff4545,#ffb347);transition:width .12s}\n</style>
 </head>
 <body>
 <header>
@@ -92,7 +92,7 @@ main{height:calc(100vh - 64px);display:flex}
       <input id="musicVolume" type="range" min="0" max="1" step="0.01" value="0.35" aria-label="Music volume">
     </div>
     
-    <div id="gameTools"><button id="chestsButton">🎁 CHESTS</button><button id="unwrittenButton">❓ ??? QUEST</button><button id="encyclopediaButton">📖 ENCYCLOPEDIA</button><button id="questsButton">📅 QUESTS</button><button id="worldsButton">🌍 WORLDS</button><button id="leaderboardButton">🏆 TOP PLAYERS</button>
+    <div id="gameTools"><button id="bossesButton">👹 BOSSES</button><button id="chestsButton">🎁 CHESTS</button><button id="unwrittenButton">❓ ??? QUEST</button><button id="encyclopediaButton">📖 ENCYCLOPEDIA</button><button id="questsButton">📅 QUESTS</button><button id="worldsButton">🌍 WORLDS</button><button id="leaderboardButton">🏆 TOP PLAYERS</button>
     <button id="badgesButton">🏅 BADGES</button>
     <button id="ownerButton">👑 OWNER PANEL</button><button id="commandButton" style="border:0;border-radius:9px;background:#30303a;color:#fff;padding:10px 12px;font-weight:700">⌨️ COMMANDS</button></div>
   </div>
@@ -147,7 +147,7 @@ main{height:calc(100vh - 64px);display:flex}
 
 
 <div id="discoveryFlash"></div>
-<div class="modal-backdrop" id="chestsModal"><div class="modal game-panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;background:inherit;z-index:2"><h2>🎁 Element Chests</h2><button class="secondary" id="closeChestsTop" type="button" aria-label="Exit chests">✕ Exit</button></div><p id="chestWallet"></p><div id="chestList" class="chest-grid"></div><div id="chestResult"></div><div class="modal-actions"><button class="secondary" id="closeChests">Close</button></div></div></div><div class="modal-backdrop" id="unwrittenModal"><div class="modal game-panel"><h2>❓ THE UNWRITTEN</h2><p>Hidden 1,000-step crafting journey</p><div id="unwrittenProgress"></div><div id="unwrittenHint"></div><div class="modal-actions"><button class="secondary" id="closeUnwritten">Close</button></div></div></div><div class="modal-backdrop" id="encyclopediaModal"><div class="modal game-panel"><h2>📖 Element Encyclopedia</h2><p id="encyclopediaStats"></p><input id="encyclopediaSearch" placeholder="Search your discovered elements..."><div id="encyclopediaList"></div><div class="modal-actions"><button class="secondary" id="closeEncyclopedia">Close</button></div></div></div>
+<div class="modal-backdrop" id="bossesModal"><div class="modal game-panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>👹 Boss Battles</h2><button class="secondary" id="closeBosses">✕ Exit</button></div><p id="bossWallet"></p><p>Choose a boss, then tap it until its HP reaches zero. Harder bosses give bigger rewards!</p><div id="bossChoices" class="boss-grid"></div><div id="bossArena"></div><div id="bossResult"></div></div></div>\n<div class="modal-backdrop" id="chestsModal"><div class="modal game-panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;background:inherit;z-index:2"><h2>🎁 Element Chests</h2><button class="secondary" id="closeChestsTop" type="button" aria-label="Exit chests">✕ Exit</button></div><p id="chestWallet"></p><div id="chestList" class="chest-grid"></div><div id="chestResult"></div><div class="modal-actions"><button class="secondary" id="closeChests">Close</button></div></div></div><div class="modal-backdrop" id="unwrittenModal"><div class="modal game-panel"><h2>❓ THE UNWRITTEN</h2><p>Hidden 1,000-step crafting journey</p><div id="unwrittenProgress"></div><div id="unwrittenHint"></div><div class="modal-actions"><button class="secondary" id="closeUnwritten">Close</button></div></div></div><div class="modal-backdrop" id="encyclopediaModal"><div class="modal game-panel"><h2>📖 Element Encyclopedia</h2><p id="encyclopediaStats"></p><input id="encyclopediaSearch" placeholder="Search your discovered elements..."><div id="encyclopediaList"></div><div class="modal-actions"><button class="secondary" id="closeEncyclopedia">Close</button></div></div></div>
 <div class="modal-backdrop" id="questsModal"><div class="modal game-panel"><h2>📅 Daily Quests</h2><p id="questDate"></p><div id="questList"></div><div class="modal-actions"><button class="secondary" id="closeQuests">Close</button></div></div></div>
 <div class="modal-backdrop" id="worldsModal"><div class="modal game-panel"><h2>🌍 Worlds</h2><p>Unlock new worlds by discovering more elements. Choose a world to filter your collection.</p><div id="worldList"></div><div class="modal-actions"><button class="secondary" id="closeWorlds">Close</button></div></div></div>
 <div class="modal-backdrop" id="profileModal"><div class="modal game-panel"><h2>⭐ Player Progress</h2><div id="profileProgress"></div><div class="modal-actions"><button class="secondary" id="closeProfile">Close</button></div></div></div>
@@ -1129,7 +1129,44 @@ function openChest(id){const c=chestDefs.find(x=>x.id===id);if(!c)return;if(ches
 function renderUnwritten(){const n=Math.min(1000,chestData.unwrittenStep);$("unwrittenProgress").innerHTML='<b>Progress: '+n+'/1000</b><div class="unwritten-bar"><span style="width:'+(n/10)+'%;"></span></div><p>Make 1,000 different first-time crafting discoveries. Chests do not count.</p><p>At 1,000 steps, craft Infinity + Void → Null, then Null + Creator → The Unwritten.</p>';$("unwrittenHint").textContent=n===1000?"Final recipe unlocked: Null + Creator.":"Next: "+(n+1)+"/1000 unique discoveries.";}
 const combineBeforeFinalQuest=combine;
 combine=function(a,b){const before=discovered.size;combineBeforeFinalQuest(a,b);if(discovered.size>before){addChestCoins(10);if(chestData.unwrittenStep<1000&&!chestData.unwrittenClaimed){chestData.unwrittenStep=Math.min(1000,chestData.unwrittenStep+1);saveChestData();}if(rollBoundlessDrop()&&!discovered.has("Boundless")){discovered.add("Boundless");firstDiscoveries.add("Boundless");save();renderElements();showToast("🌌 ULTRA-RARE DISCOVERY: BOUNDLESS");}}};
-$("chestsButton").addEventListener("click",()=>{openPanel("chestsModal");renderChests();});
+
+const bossDefs=[
+{id:"slime",name:"Green Slime",emoji:"🟢",clicks:10,coins:35,elementRarity:["Common","Uncommon"]},
+{id:"golem",name:"Stone Golem",emoji:"🗿",clicks:25,coins:120,elementRarity:["Uncommon","Rare","Epic"]},
+{id:"dragon",name:"Ancient Dragon",emoji:"🐉",clicks:55,coins:400,elementRarity:["Rare","Epic","Legendary"]},
+{id:"cosmic",name:"Cosmic Titan",emoji:"🌌",clicks:100,coins:1500,elementRarity:["Epic","Legendary","Mythic","Transcendent"]}
+];
+let activeBoss=null,bossHits=0;
+function renderBosses(){
+ $("bossWallet").textContent="🪙 Coins: "+chestData.coins.toLocaleString()+" · Bosses defeated: "+(chestData.bossesDefeated||0);
+ $("bossChoices").innerHTML=bossDefs.map(b=>'<div class="boss-card"><div style="font-size:36px">'+b.emoji+'</div><b>'+b.name+'</b><p>❤️ '+b.clicks+' clicks</p><small>Reward: 🪙 '+b.coins+' + element</small><button data-boss="'+b.id+'">Fight!</button></div>').join("");
+ $("bossChoices").querySelectorAll("[data-boss]").forEach(btn=>btn.addEventListener("click",()=>startBoss(btn.dataset.boss)));
+}
+function startBoss(id){activeBoss=bossDefs.find(b=>b.id===id);bossHits=0;$("bossResult").innerHTML="";renderBossArena();}
+function renderBossArena(){
+ if(!activeBoss){$("bossArena").innerHTML="";return;}
+ const left=activeBoss.clicks-bossHits,pct=Math.max(0,left/activeBoss.clicks*100);
+ $("bossArena").innerHTML='<div class="boss-arena"><h3>'+activeBoss.name+'</h3><div class="boss-hp"><span style="width:'+pct+'%"></span></div><b>❤️ '+left+' / '+activeBoss.clicks+' HP</b><br><button class="boss-target" id="bossHit" aria-label="Hit boss">'+activeBoss.emoji+'</button><p>Tap the boss to attack!</p></div>';
+ $("bossHit").addEventListener("click",hitBoss);
+}
+function hitBoss(){
+ if(!activeBoss)return;bossHits++;
+ if(bossHits>=activeBoss.clicks){defeatBoss();return;}
+ renderBossArena();
+}
+function defeatBoss(){
+ const b=activeBoss;activeBoss=null;
+ addChestCoins(b.coins);
+ chestData.bossesDefeated=(chestData.bossesDefeated||0)+1;saveChestData();
+ const pool=[];for(let i=0;i<CATALOG_SIZE;i++){const n=catalogElementName(Math.floor(Math.random()*CATALOG_SIZE));if(n&&!discovered.has(n)&&b.elementRarity.includes(rarity(n))&&!pool.includes(n))pool.push(n);if(pool.length>=30)break;}
+ let reward=pool.length?pool[Math.floor(Math.random()*pool.length)]:null;
+ if(reward){discovered.add(reward);firstDiscoveries.add(reward);save();renderElements();awardXP(50,"Boss defeated");}
+ $("bossArena").innerHTML="";
+ $("bossResult").innerHTML='<div class="quest-row"><h3>🏆 Boss defeated!</h3><p>🪙 +'+b.coins+' coins</p><p>'+(reward?icon(reward)+' '+escapeHTML(reward)+' added to your elements!':'No new element this time — bonus coins awarded!')+'</p><button class="primary" id="bossAgain">Choose another boss</button></div>';
+ $("bossResult").querySelector("#bossAgain").addEventListener("click",()=>{$("bossResult").innerHTML="";renderBosses();});
+ renderBosses();showToast("🏆 "+b.name+" defeated! +"+b.coins+" coins");
+}
+\n$("bossesButton").addEventListener("click",()=>{openPanel("bossesModal");renderBosses();});\n$("closeBosses").addEventListener("click",()=>{$("bossesModal").style.display="none";activeBoss=null;});\n$("chestsButton").addEventListener("click",()=>{openPanel("chestsModal");renderChests();});
 $("closeChests").addEventListener("click",()=>{$("chestsModal").style.display="none";});$("closeChestsTop").addEventListener("click",()=>{$("chestsModal").style.display="none";});
 $("unwrittenButton").addEventListener("click",()=>{openPanel("unwrittenModal");renderUnwritten();});
 $("closeUnwritten").addEventListener("click",()=>{$("unwrittenModal").style.display="none";});
