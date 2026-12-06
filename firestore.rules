@@ -56,12 +56,15 @@ service cloud.firestore {
       ) || (
         isGameOwner()
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['discovered', 'updatedAt', 'prefix'])
+          .hasOnly(['discovered', 'updatedAt', 'prefix', 'firstDiscoveries', 'catalogAllUnlocked'])
         && request.resource.data.discovered is list
         && request.resource.data.discovered.size() <= 10000
         && request.resource.data.updatedAt is timestamp
         && request.resource.data.prefix is string
         && request.resource.data.prefix.size() <= 30
+        && request.resource.data.firstDiscoveries is list
+        && request.resource.data.firstDiscoveries.size() <= 10000
+        && request.resource.data.catalogAllUnlocked is bool
       );
       allow delete: if false;
     }
