@@ -664,21 +664,24 @@ async function loadCloudProfile(user){
 function saveProfileLocalOnly(){localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));}
 function isOwnerName(name){return String(name||"").trim().toLowerCase()===OWNER_NAME.toLowerCase();}
 function isOwnerUser(user=firebaseUser){return !!user && user.uid===OWNER_UID;}
-function roleOf(name){if(isOwnerUser())return "OWNER";return (profile.admins||[]).some(n=>String(n).toLowerCase()===String(name||"").toLowerCase())?"ADMIN":"PLAYER";}
+let trustedAccountRole="PLAYER";
+function roleOf(name){return isOwnerUser()?"OWNER":trustedAccountRole;}
 async function refreshAccountRole(user=firebaseUser){
-  if(!user)return "PLAYER";
-  // The UID check is the authority for the OWNER badge on the Spark plan.
-  // Reading the profile document also confirms the owner record exists in Firestore.
+  trustedAccountRole="PLAYER";
+  if(!user)return trustedAccountRole;
   if(user.uid===OWNER_UID){
+    trustedAccountRole="OWNER";
     try{
       const snap=await db.collection("users").doc(user.uid).get();
-      if(!snap.exists || snap.data().role!=="OWNER"){
-        console.warn("Owner profile document is missing or has an unexpected role.");
-      }
+      if(!snap.exists || snap.data().role!=="OWNER")console.warn("Owner profile document is missing or has an unexpected role.");
     }catch(err){console.warn("Could not read owner profile document:",err.code||err.message);}
-    return "OWNER";
+    return trustedAccountRole;
   }
-  return "PLAYER";
+  try{
+    const snap=await db.collection("users").doc(user.uid).get();
+    if(snap.exists && snap.data().role==="ADMIN")trustedAccountRole="ADMIN";
+  }catch(err){console.warn("Could not read account role:",err.code||err.message);}
+  return trustedAccountRole;
 }
 function renderAccountHeader(){
   const hdr=document.querySelector(".owner-name");
