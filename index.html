@@ -638,8 +638,20 @@ async function loadCloudProfile(user){
   if(Number.isFinite(d.totalPlayMs))totalPlayMs=d.totalPlayMs;
   if(Array.isArray(d.unlockedBadges))unlockedBadges=new Set(d.unlockedBadges);
   if(d.expansion && typeof d.expansion==="object"){expansion={...expansion,...d.expansion};saveExpansion();}
-  localStorage.setItem(SAVE_KEY,JSON.stringify({discovered:[...discovered],catalogAllUnlocked,firstDiscoveries:[...firstDiscoveries],workspaceItems,nextId,totalPlayMs,unlockedBadges:[...unlockedBadges]}));
-  setAuthStatus("☁️ Cloud profile loaded.");renderElements();renderWorkspace();
+  // Reset only the verified owner account on every successful cloud login.
+  // Require both the trusted Firebase UID and configured account name.
+  if(user.uid===OWNER_UID && isOwnerName(profile.name)){
+   discovered=new Set(starter);
+   firstDiscoveries.clear();
+   catalogAllUnlocked=false;
+   localStorage.setItem(SAVE_KEY,JSON.stringify({discovered:[...discovered],catalogAllUnlocked:false,firstDiscoveries:[],workspaceItems,nextId,totalPlayMs,unlockedBadges:[...unlockedBadges]}));
+   await playerRef.set(cloudPayload(),{merge:true});
+   setAuthStatus("☁️ Owner inventory reset for this login.");
+  }else{
+   localStorage.setItem(SAVE_KEY,JSON.stringify({discovered:[...discovered],catalogAllUnlocked,firstDiscoveries:[...firstDiscoveries],workspaceItems,nextId,totalPlayMs,unlockedBadges:[...unlockedBadges]}));
+   setAuthStatus("☁️ Cloud profile loaded.");
+  }
+  renderElements();renderWorkspace();
  }catch(err){console.warn("Cloud profile unavailable:",err.code||err.message);setAuthStatus("Signed in, but Firestore Rules block cloud profile access. Local progress remains available.");}
 }
 function saveProfileLocalOnly(){localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));}
