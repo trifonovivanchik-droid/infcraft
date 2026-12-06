@@ -14,7 +14,7 @@ service cloud.firestore {
       return data.keys().hasOnly([
         'name', 'prefix', 'discovered', 'firstDiscoveries',
         'workspaceItems', 'nextId', 'totalPlayMs', 'unlockedBadges',
-        'createdAt', 'updatedAt'
+        'createdAt', 'updatedAt', 'catalogAllUnlocked'
       ])
       && validPlayerName(data.name)
       && data.prefix is string
@@ -24,7 +24,10 @@ service cloud.firestore {
       && data.workspaceItems is list
       && data.nextId is int
       && data.totalPlayMs is number
-      && data.unlockedBadges is list;
+      && data.unlockedBadges is list
+      && (!('catalogAllUnlocked' in data) || data.catalogAllUnlocked is bool)
+      && (!('createdAt' in data) || data.createdAt is timestamp)
+      && (!('updatedAt' in data) || data.updatedAt is timestamp);
     }
 
     match /players/{uid} {
