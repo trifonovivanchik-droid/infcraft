@@ -1333,12 +1333,60 @@ const artifacts=[
 function artifactLuck(){return multi.artifacts.reduce((v,n)=>v+(artifacts.find(a=>a.name===n)?.luck||0),0);}
 function totalLuck(){return petLuck()+artifactLuck();}
 function eggRoll(egg){const entries=egg.odds.map(x=>[x[0],x[1],pets.find(p=>p.id===x[0])?.luck||0]);return luckyPick(entries);}
-function hatchEgg(id){const egg=eggs.find(e=>e.id===id);if(!egg)return;if(chestData.coins<egg.cost){showToast("Not enough coins for this egg!");return;}chestData.coins-=egg.cost;saveChestData();const idPet=eggRoll(egg),pet=pets.find(p=>p.id===idPet);let owned=multi.pets.find(p=>p.id===idPet);if(owned)owned.level=(owned.level||1)+1;else multi.pets.push({id:idPet,level:1});if(!multi.equipped)multi.equipped=idPet;saveMulti();renderMulti();bindMulti();showToast("🥚 Hatched "+pet.emoji+" "+pet.name+(owned?" · duplicate upgraded to Lv."+owned.level:"")+"!");}
+function hatchEgg(id){const egg=eggs.find(e=>e.id===id);if(!egg)return;if(chestData.coins<egg.cost){showToast("Not enough coins for this egg!");return;}chestData.coins-=egg.cost;saveChestData();const idPet=eggRoll(egg),pet=pets.find(p=>p.id===idPet);let owned=multi.pets.find(p=>p.id===idPet);if(owned){owned.level=(owned.level||1)+1;}else multi.pets.push({id:idPet,level:1,mutations:[]});if(!multi.equipped)multi.equipped=idPet;saveMulti();renderMulti();bindMulti();showToast("🥚 Hatched "+pet.emoji+" "+pet.name+(owned?" · duplicate upgraded to Lv."+owned.level:"")+"!");}
+
+const petFusionRecipes = [
+ {a:"slime",b:"fox",id:"slimefox",name:"Moss Fox",emoji:"🌿",rarity:"Rare",luck:.28},
+ {a:"fox",b:"owl",id:"twilight",name:"Twilight Guardian",emoji:"🌙",rarity:"Epic",luck:.48},
+ {a:"owl",b:"dragon",id:"stormwing",name:"Stormwing",emoji:"🌩️",rarity:"Legendary",luck:.72},
+ {a:"dragon",b:"phoenix",id:"inferno",name:"Inferno Phoenix",emoji:"🔥",rarity:"Mythic",luck:1.05},
+ {a:"phoenix",b:"cosmic",id:"starphoenix",name:"Astral Phoenix",emoji:"🌌",rarity:"Transcendent",luck:1.45},
+ {a:"cosmic",b:"infinity",id:"omnikit",name:"Omni Kitsune",emoji:"♾️",rarity:"Transcendent",luck:1.8}
+];
+petFusionRecipes.forEach(f=>{if(!pets.some(p=>p.id===f.id))pets.push({...f});});
+const mutationTypes = [
+ {id:"lucky",name:"Lucky",emoji:"🍀",boost:.18},
+ {id:"fiery",name:"Fiery",emoji:"🔥",boost:.22},
+ {id:"cosmic",name:"Cosmic",emoji:"🌌",boost:.3},
+ {id:"prismatic",name:"Prismatic",emoji:"🌈",boost:.4}
+];
+function renderPetMachines(){
+ const owned=multi.pets.filter(p=>pets.some(d=>d.id===p.id));
+ const opts=owned.map(p=>{const d=pets.find(x=>x.id===p.id);return '<option value="'+p.id+'">'+d.emoji+' '+d.name+' · Lv.'+(p.level||1)+'</option>';}).join("");
+ $("petFusionUI").innerHTML=owned.length>=2?'<label>First pet <select id="fusionPetA">'+opts+'</select></label> <label>Second pet <select id="fusionPetB">'+opts+'</select></label><p class="small-note">Recipes: '+petFusionRecipes.map(f=>f.name).join(" · ")+'</p><button class="primary" id="fusePetsButton">🧬 Fuse pets</button>':"<p>Collect at least two different pets to unlock fusion.</p>";
+ $("petMutationUI").innerHTML=owned.length?'<label>Choose pet <select id="mutationPet">'+opts+'</select></label><p>Cost: 🪙 1,000 coins + 1 Mutation Energy</p><p>Mutation Energy: '+(multi.mutationEnergy||0)+'</p><button class="primary" id="mutatePetButton">☣️ Mutate pet</button>':"<p>Hatch a pet first to use the Mutation Machine.</p>";
+}
+function fusePets(){
+ const a=$("fusionPetA")?.value,b=$("fusionPetB")?.value;
+ if(!a||!b||a===b){showToast("Choose two different pets.");return;}
+ const recipe=petFusionRecipes.find(f=>(f.a===a&&f.b===b)||(f.a===b&&f.b===a));
+ if(!recipe){showToast("No fusion recipe for this pair.");return;}
+ const ia=multi.pets.findIndex(p=>p.id===a),ib=multi.pets.findIndex(p=>p.id===b);
+ if(ia<0||ib<0)return;
+ multi.pets.splice(Math.max(ia,ib),1);multi.pets.splice(Math.min(ia,ib),1);
+ const result=multi.pets.find(p=>p.id===recipe.id);
+ if(result)result.level=(result.level||1)+1;else multi.pets.push({id:recipe.id,level:1,mutations:[]});
+ if(multi.equipped===a||multi.equipped===b)multi.equipped=recipe.id;
+ saveMulti();renderMulti();bindMulti();showToast("✨ Created hybrid: "+recipe.emoji+" "+recipe.name+"!");
+}
+function mutatePet(){
+ const owned=multi.pets.find(p=>p.id===$("mutationPet")?.value);if(!owned)return;
+ if(chestData.coins<1000){showToast("You need 1,000 coins.");return;}
+ if((multi.mutationEnergy||0)<1){showToast("Need Mutation Energy. Find it in dungeons.");return;}
+ const available=mutationTypes.filter(t=>!(owned.mutations||[]).some(m=>m.id===t.id));
+ if(!available.length){showToast("This pet has every mutation.");return;}
+ const type=available[Math.floor(Math.random()*available.length)];
+ chestData.coins-=1000;multi.mutationEnergy--;
+ owned.mutations=owned.mutations||[];owned.mutations.push(type);owned.mutationBonus=(owned.mutationBonus||0)+type.boost;
+ saveChestData();saveMulti();renderMulti();bindMulti();showToast(type.emoji+" "+type.name+" mutation unlocked!");
+}
+
 function renderMulti(){
 const luck=(1+totalLuck())*100;
 $("multiStats").innerHTML="<b>🍀 Total luck: x"+(1+totalLuck()).toFixed(2)+"</b> · Pet bonus: +"+Math.round(petLuck()*100)+"% · All owned pets stack · Artifacts: +"+Math.round(artifactLuck()*100)+"% · 🪙 "+chestData.coins.toLocaleString();
 $("petList").innerHTML=eggs.map(e=>'<div class="quest-row"><b>'+e.name+'</b><p>Cost: 🪙 '+e.cost+'</p><small>'+e.odds.map(o=>pets.find(p=>p.id===o[0]).name+": "+o[1]+"%").join(" · ")+'</small><br><button class="primary" data-egg="'+e.id+'">Hatch egg</button></div>').join("")+
 '<h3>🐾 Your pets</h3>'+ (multi.pets.length?multi.pets.map(p=>{const d=pets.find(x=>x.id===p.id);return '<div class="quest-row"><b>'+d.emoji+' '+d.name+' · '+d.rarity+'</b><p>Level '+p.level+' · Luck +'+Math.round(d.luck*(1+(p.level-1)*.12)*100)+'%</p><button class="'+(multi.equipped===p.id?"primary":"secondary")+'" data-equip="'+p.id+'">'+(multi.equipped===p.id?"Equipped ✓":"Equip")+'</button></div>';}).join(""):"<p>No pets yet. Hatch an egg!</p>");
+renderPetMachines();
 $("artifactList").innerHTML="<h3>🏺 Artifacts</h3>"+(multi.artifacts.length?multi.artifacts.map(n=>{const a=artifacts.find(x=>x.name===n);return '<div class="quest-row">'+a.emoji+" <b>"+a.name+"</b> — "+a.desc+"</div>";}).join(""):"<p>No artifacts found yet. Explore dungeons and meteor showers.</p>");
 $("dimensionList").innerHTML=dimensionDefs.map(d=>'<div class="world-card"><b>'+d.emoji+" "+d.name+'</b><p>'+d.desc+'</p><small>Unlock: '+d.need+' discoveries</small><br><button class="'+(multi.dimension===d.id?"primary":"secondary")+'" data-dimension="'+d.id+'" '+(discovered.size<d.need?"disabled":"")+'>'+(multi.dimension===d.id?"Exploring ✓":"Travel")+'</button></div>').join("");
 $("kingdomInfo").innerHTML="<b>🏰 Kingdom level "+multi.kingdom+"</b><p>Upgrade cost: 🪙 "+(500*(multi.kingdom+1))+"</p><p>Coin bonus: +"+(multi.kingdom*5)+"%</p><button class='primary' id='kingdomUpgrade'>Upgrade kingdom</button>";
@@ -1364,7 +1412,7 @@ const dimensionDefs=[
 ];
 function grantRandomElement(minRarity){const tiers=["Common","Uncommon","Rare","Epic","Legendary","Mythic","Transcendent","Infinite","Omniversal","Absolute","Unreal","Divine","Celestial","Eternal","Forbidden","Secret","Astral","Prismatic","Exalted","Paradox","Boundless"];const min=Math.max(0,tiers.indexOf(minRarity));let pool=[];for(let i=0;i<CATALOG_SIZE;i++){const n=catalogElementName(i);if(!discovered.has(n)&&tiers.indexOf(rarity(n))>=min)pool.push(n);if(pool.length>=300)break;}if(!pool.length)return null;const reward=pool[Math.floor(Math.random()*pool.length)];discovered.add(reward);firstDiscoveries.add(reward);save();renderElements();return reward;}
 function maybeArtifact(chance){if(Math.random()<Math.min(.95,chance*(1+totalLuck()))){const available=artifacts.filter(a=>!multi.artifacts.includes(a.name));if(available.length){const a=available[Math.floor(Math.random()*available.length)];multi.artifacts.push(a.name);saveMulti();showToast("🏺 Artifact found: "+a.name+"!");return a.name;}}return null;}
-function dungeonRun(){const cost=100;if(chestData.coins<cost){showToast("You need 100 coins to enter the dungeon.");return;}chestData.coins-=cost;saveChestData();const wins=Math.random()<(0.55+Math.min(.35,totalLuck()*.15));if(!wins){showToast("👾 Dungeon challenge failed. Try again with better luck!");renderMulti();return;}const reward=grantRandomElement("Rare");const bonus=Math.round(250*(1+totalLuck()));addChestCoins(bonus);maybeArtifact(.22);awardXP(120,"Dungeon cleared");showToast("⚔️ Dungeon cleared! "+(reward||"Bonus coins")+" · +"+bonus+" coins");renderMulti();}
+function dungeonRun(){const cost=100;if(chestData.coins<cost){showToast("You need 100 coins to enter the dungeon.");return;}chestData.coins-=cost;saveChestData();const wins=Math.random()<(0.55+Math.min(.35,totalLuck()*.15));if(!wins){showToast("👾 Dungeon challenge failed. Try again with better luck!");renderMulti();return;}const reward=grantRandomElement("Rare");if(Math.random()<.5){multi.mutationEnergy=(multi.mutationEnergy||0)+1;showToast("☣️ Found 1 Mutation Energy!");}const bonus=Math.round(250*(1+totalLuck()));addChestCoins(bonus);maybeArtifact(.22);awardXP(120,"Dungeon cleared");showToast("⚔️ Dungeon cleared! "+(reward||"Bonus coins")+" · +"+bonus+" coins");renderMulti();}
 function gather(){const type=["wood","stone","crystal"][Math.floor(Math.random()*3)];const amount=1+Math.floor(Math.random()*(1+luckMultiplier()));multi.survival[type]+=amount;saveMulti();renderMulti();showToast("⛏️ Gathered "+amount+" "+type+"!");}
 function marketBuy(){if(chestData.coins<300){showToast("Not enough coins!");return;}chestData.coins-=300;saveChestData();const reward=grantRandomElement("Rare");maybeArtifact(.12);showToast(reward?"🛒 Trader sold you "+reward+"!":"🛒 No new element available. Coins spent.");renderMulti();}
 function eventClaim(){const day=new Date().toLocaleDateString("en-CA");if(multi.lastEvent===day){showToast("Today's world event reward is already claimed.");return;}multi.lastEvent=day;const coins=Math.round(500*(1+totalLuck()));addChestCoins(coins);const reward=grantRandomElement("Epic");maybeArtifact(.3);saveMulti();showToast("🌍 World event reward: +"+coins+" coins"+(reward?" · "+reward:""));renderMulti();}
@@ -1377,6 +1425,8 @@ function survivalCraft(){if(multi.survival.wood<10||multi.survival.stone<10||mul
 function bindMulti(){
 const root=$("multiverseModal");
 root.querySelectorAll("[data-egg]").forEach(b=>b.onclick=()=>hatchEgg(b.dataset.egg));
+ if($("fusePetsButton"))$("fusePetsButton").onclick=fusePets;
+ if($("mutatePetButton"))$("mutatePetButton").onclick=mutatePet;
 root.querySelectorAll("[data-equip]").forEach(b=>b.onclick=()=>{multi.equipped=b.dataset.equip;saveMulti();renderMulti();bindMulti();});
 root.querySelectorAll("[data-dimension]").forEach(b=>b.onclick=()=>{multi.dimension=b.dataset.dimension;saveMulti();renderMulti();bindMulti();showToast("🌌 Entered "+multi.dimension+" Dimension!");});
 $("kingdomUpgrade").onclick=upgradeKingdom;$("prestigeButton").onclick=prestige;$("gatherResource").onclick=gather;$("survivalCraft").onclick=survivalCraft;$("marketBuy").onclick=marketBuy;$("eventClaim").onclick=eventClaim;$("meteorButton").onclick=meteor;$("eclipseButton").onclick=eclipse;$("dungeonButton").onclick=dungeonRun;$("fusionButton").onclick=fusion;
@@ -1387,7 +1437,7 @@ $("worldBossButton").onclick=()=>{multi.worldBossHits=(multi.worldBossHits||0)+1
 }
 function openMulti(){renderMulti();bindMulti();$("multiverseModal").style.display="flex";}
 const style=document.createElement("style");style.textContent="#multiverseModal .modal{width:min(900px,96vw);max-height:90vh;overflow:auto}#multiverseModal .multi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}#multiverseModal select{max-width:100%;padding:8px;border:1px solid #ddd;border-radius:8px;margin:4px 2px}#multiverseModal .quest-row{overflow-wrap:anywhere}";document.head.appendChild(style);
-document.body.insertAdjacentHTML("beforeend",'<div class="modal-backdrop" id="multiverseModal"><div class="modal game-panel"><h2>♾️ INFINITY CRAFT — THE MULTIVERSE UPDATE</h2><p>Explore new dimensions, hatch pets, collect artifacts and build your empire!</p><div id="multiStats" class="quest-row"></div><div class="multi-grid"><section><h3>🥚 Pet Eggs & Luck</h3><div id="petList"></div><div id="artifactList"></div></section><section><h3>🌌 Dimensions</h3><div id="dimensionList"></div><div id="dungeonInfo" class="quest-row"></div></section><section><h3>🏰 Kingdom Builder</h3><div id="kingdomInfo" class="quest-row"></div><div id="prestigeInfo" class="quest-row"></div></section><section><h3>🌲 Survival Craft</h3><div id="survivalInfo" class="quest-row"></div><div id="marketInfo" class="quest-row"></div></section><section><h3>🌠 Events & Corruption</h3><div id="eventInfo" class="quest-row"></div></section><section><h3>🔮 Element Fusion</h3><div id="fusionInfo" class="quest-row"></div></section><section><h3>🧬 Evolution & Secrets</h3><div id="evolutionInfo" class="quest-row"></div><div id="corruptionInfo" class="quest-row"></div><div id="dailyMysteryInfo" class="quest-row"></div></section><section><h3>🌋 World Boss Event</h3><div id="worldBossInfo" class="quest-row"></div></section></div><div class="modal-actions"><button class="secondary" id="closeMultiverse">Close</button></div></div></div>');
+document.body.insertAdjacentHTML("beforeend",'<div class="modal-backdrop" id="multiverseModal"><div class="modal game-panel"><h2>♾️ INFINITY CRAFT — THE MULTIVERSE UPDATE</h2><p>Explore new dimensions, hatch pets, collect artifacts and build your empire!</p><div id="multiStats" class="quest-row"></div><div class="multi-grid"><section><h3>🥚 Pet Eggs & Luck</h3><div id="petList"></div><div id="artifactList"></div><div class="quest-row"><h3>🧬 Pet Fusion Chamber</h3><p>Combine two pets to create a hybrid. Both pets are consumed.</p><div id="petFusionUI"></div></div><div class="quest-row"><h3>☣️ Mutation Machine</h3><p>Mutate a pet to boost its luck.</p><div id="petMutationUI"></div></div></section><section><h3>🌌 Dimensions</h3><div id="dimensionList"></div><div id="dungeonInfo" class="quest-row"></div></section><section><h3>🏰 Kingdom Builder</h3><div id="kingdomInfo" class="quest-row"></div><div id="prestigeInfo" class="quest-row"></div></section><section><h3>🌲 Survival Craft</h3><div id="survivalInfo" class="quest-row"></div><div id="marketInfo" class="quest-row"></div></section><section><h3>🌠 Events & Corruption</h3><div id="eventInfo" class="quest-row"></div></section><section><h3>🔮 Element Fusion</h3><div id="fusionInfo" class="quest-row"></div></section><section><h3>🧬 Evolution & Secrets</h3><div id="evolutionInfo" class="quest-row"></div><div id="corruptionInfo" class="quest-row"></div><div id="dailyMysteryInfo" class="quest-row"></div></section><section><h3>🌋 World Boss Event</h3><div id="worldBossInfo" class="quest-row"></div></section></div><div class="modal-actions"><button class="secondary" id="closeMultiverse">Close</button></div></div></div>');
 const tools=$("gameTools");const btn=document.createElement("button");btn.id="multiverseButton";btn.textContent="♾️ MULTIVERSE";tools.insertBefore(btn,tools.firstChild);
 $("multiverseButton").addEventListener("click",openMulti);$("closeMultiverse").addEventListener("click",()=>$("multiverseModal").style.display="none");
 
