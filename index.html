@@ -118,8 +118,8 @@ body[data-theme="dark"]{background:#11111a;color:#eee}body[data-theme="dark"] he
 <div class="modal-backdrop" id="ownerModal">
   <div class="modal">
     <h2>👑 Owner Panel</h2>
-    <p>Owner: <b>Ivan_tr1f0n0v</b>. Enter the demo owner key to open the item tools.</p>
-    <input id="ownerKey" type="password" placeholder="Demo owner key">
+    <p>Owner: <b>Ivan_tr1f0n0v</b>. Access is granted only to the signed-in Firebase account registered as the OWNER.</p>
+    <p id="ownerAccessMessage" class="small-note">Sign in with the configured owner account to use these tools. A player name alone is not enough.</p>
     <div class="modal-actions">
       <button class="primary" id="unlock">Unlock</button>
       <button class="secondary" id="lockOwner" style="display:none">🔒 Lock</button>
@@ -879,8 +879,8 @@ $("workspace").addEventListener("drop",e=>{
 });
 $("search").addEventListener("input",renderElements);
 $("clear").addEventListener("click",()=>{if(localStorage.getItem("infcraft_confirmClear")!=="false"&&!confirm("Clear all items from the workspace? Your discovered elements will stay safe."))return;workspaceItems=[];selectedId=null;save();renderWorkspace();});
-$("ownerButton").addEventListener("click",()=>{$("ownerModal").style.display="flex";if(roleOf(profile.name)==="OWNER"){$("ownerTools").style.display="block";$("lockOwner").style.display="inline-block";}else{$("ownerKey").focus();}});
-$("closeModal").addEventListener("click",()=>{$("ownerModal").style.display="none";$("ownerTools").style.display="none";$("lockOwner").style.display="none";$("ownerKey").value="";});
+$("ownerButton").addEventListener("click",()=>{$("ownerModal").style.display="flex";if(roleOf(profile.name)==="OWNER"){$("ownerTools").style.display="block";$("lockOwner").style.display="inline-block";}else{$("ownerAccessMessage").textContent="Access denied: sign in with the configured OWNER Firebase account.";}});
+$("closeModal").addEventListener("click",()=>{$("ownerModal").style.display="none";$("ownerTools").style.display="none";$("lockOwner").style.display="none";});
 $("lockOwner").addEventListener("click",()=>{ $("ownerTools").style.display="none";$("lockOwner").style.display="none";$("ownerKey").value="";showToast("🔒 Owner Panel locked.");});
 $("unlock").addEventListener("click",()=>{
  if(roleOf(profile.name)==="OWNER"){$("ownerTools").style.display="block";$("lockOwner").style.display="inline-block";showToast("👑 OWNER access confirmed.");}
@@ -898,7 +898,7 @@ $("giveAllItems").addEventListener("click",()=>{
  save();renderElements();checkBadgeUnlocks();
  showToast(`⚡ <b>ALL ELEMENTS UNLOCKED!</b><br>500,000 catalog elements + ${allNames.size} built-in recipe elements · ${added+(wasUnlocked?0:500000)} newly unlocked`);
 });
-$("ownerKey").addEventListener("keydown",e=>{if(e.key==="Enter")$("unlock").click();});
+
 const badgeDefinitions=[
 {id:"first",icon:"🌱",name:"First Steps",desc:"Make your first First Discovery",test:()=>firstDiscoveries.size>=1},
 {id:"discover10",icon:"🔎",name:"Curious",desc:"Make 10 First Discoveries",test:()=>firstDiscoveries.size>=10},
