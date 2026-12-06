@@ -1,0 +1,60 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function validPlayerName(name) {
+      return name is string
+        && name.size() >= 3
+        && name.size() <= 20
+        && name.matches('^[A-Za-z0-9_]+$');
+    }
+    function validPlayerData(data) {
+      return data.keys().hasOnly([
+        'name', 'prefix', 'discovered', 'firstDiscoveries',
+        'workspaceItems', 'nextId', 'totalPlayMs', 'unlockedBadges',
+        'createdAt', 'updatedAt'
+      ])
+      && validPlayerName(data.name)
+      && data.prefix is string
+      && data.prefix.size() <= 30
+      && data.discovered is list
+      && data.firstDiscoveries is list
+      && data.workspaceItems is list
+      && data.nextId is int
+      && data.totalPlayMs is number
+      && data.unlockedBadges is list;
+    }
+
+    match /players/{uid} {
+      // Public read is used by the global leaderboard. Player documents must
+      // never contain email addresses, passwords, tokens, or private data.
+      allow read: if true;
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && validPlayerData(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /usernames/{username} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && validPlayerName(request.resource.data.name)
+        && request.resource.data.createdAt is timestamp;
+      allow update, delete: if false;
+    }
+
+    // Privileged roles and moderation records are server-managed only.
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
