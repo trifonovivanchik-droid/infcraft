@@ -824,11 +824,6 @@ auth.onAuthStateChanged(async user=>{
  if(profile.name){$("nameModal").style.display="none";renderAccountHeader();}
 });
 
-setAuthMode("register");
-ensureDailyQuests();
-renderElements();renderWorkspace();checkBadgeUnlocks();
-
-
 /* INFCRAFT EXPANSION PACK */
 const XP_KEY="infcraft_expansion_v1";
 let expansion={xp:0,claimed:[],questDay:"",questProgress:{},world:"All"};
@@ -895,6 +890,12 @@ $("closeProfile").addEventListener("click",()=>{$("profileModal").style.display=
 $("count").parentElement.style.cursor="pointer";$("count").parentElement.title="Click to view player level";
 $("count").parentElement.addEventListener("click",()=>{openPanel("profileModal");showPlayerProgress();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".modal-backdrop").forEach(m=>m.style.display="none");});
+
+
+setAuthMode("register");
+ensureDailyQuests();
+renderElements();renderWorkspace();checkBadgeUnlocks();
+
 
 const backgroundMusic = document.getElementById("backgroundMusic");
 const musicToggle = document.getElementById("musicToggle");
