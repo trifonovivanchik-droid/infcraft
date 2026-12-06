@@ -168,9 +168,24 @@ const firebaseConfig = {
   appId: "1:684978319674:web:1eee6d403f728f729be003",
   measurementId: "G-4D1QSKKJMN"
 };
-firebase.initializeApp(firebaseConfig);
-const auth = firebase.auth();
-const db = firebase.firestore();
+// Start the game even if the Firebase SDK is blocked or unavailable.
+let firebaseReady = false;
+try {
+  if (typeof firebase !== "undefined") {
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    firebaseReady = true;
+  }
+} catch (err) {
+  console.warn("Firebase could not initialize. Local progress remains available:", err);
+}
+const auth = firebaseReady ? firebase.auth() : {
+  onAuthStateChanged: (onUser, onError) => {
+    setTimeout(() => onError?.(new Error("Firebase SDK unavailable")), 0);
+  },
+  createUserWithEmailAndPassword: async () => { throw new Error("Firebase SDK unavailable"); },
+  signInWithEmailAndPassword: async () => { throw new Error("Firebase SDK unavailable"); }
+};
+const db = firebaseReady ? firebase.firestore() : null;
 let firebaseUser = null;
 let cloudReady = false;
 let cloudSaveTimer = null;
