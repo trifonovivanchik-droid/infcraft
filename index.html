@@ -953,8 +953,11 @@ auth.onAuthStateChanged(async user=>{
  firebaseUser=user;
  if(!user){cloudReady=false;setAuthStatus("☁️ Not signed in — progress is saved on this device.");if(!profile.name){$("nameModal").style.display="flex";}return;}
  setAuthStatus("☁️ Connecting to cloud…");
- try{await refreshAccountRole(user);}catch(err){console.warn("Account role check failed:",err.code||err.message);}
- await loadCloudProfile(user);
+ const cloudFallback=setTimeout(()=>{if(firebaseUser&&firebaseUser.uid===user.uid&&!cloudReady)setAuthStatus("⚠️ Cloud is taking too long. Your local progress is safe; check your connection and Firebase settings.");},12000);
+ try{await Promise.race([refreshAccountRole(user),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Role check timed out")),7000))]);}catch(err){console.warn("Account role check skipped:",err.code||err.message);}
+ try{await Promise.race([loadCloudProfile(user),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Cloud profile loading timed out")),15000))]);}
+ catch(err){console.warn("Cloud profile loading timed out:",err.message);setAuthStatus("⚠️ Cloud connection timed out. Your local progress is safe.");}
+ finally{clearTimeout(cloudFallback);}
  if(profile.name){$("nameModal").style.display="none";renderAccountHeader();}
 });
 
