@@ -4,6 +4,9 @@ service cloud.firestore {
     function signedIn() {
       return request.auth != null;
     }
+    function isGameOwner() {
+      return signedIn() && request.auth.uid == "Mrzk1oWT3JNhhp0vnLYgvIbNwgK2";
+    }
     function validPlayerName(name) {
       return name is string
         && name.size() >= 3
@@ -43,9 +46,21 @@ service cloud.firestore {
       // Public read is used by the global leaderboard. Player documents must
       // never contain email addresses, passwords, tokens, or private data.
       allow read: if true;
-      allow create, update: if signedIn()
+      allow create: if signedIn()
         && request.auth.uid == uid
         && validPlayerData(request.resource.data);
+      allow update: if (
+        signedIn()
+        && request.auth.uid == uid
+        && validPlayerData(request.resource.data)
+      ) || (
+        isGameOwner()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['discovered', 'updatedAt'])
+        && request.resource.data.discovered is list
+        && request.resource.data.discovered.size() <= 10000
+        && request.resource.data.updatedAt is timestamp
+      );
       allow delete: if false;
     }
 
