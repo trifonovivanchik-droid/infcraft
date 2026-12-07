@@ -1189,13 +1189,46 @@ function renderWorlds(){
  $("worldList").querySelectorAll("[data-world]").forEach(b=>b.addEventListener("click",()=>{expansion.world=b.dataset.world;saveExpansion();renderElements();renderWorlds();showToast("🌍 World changed: "+escapeHTML(expansion.world));}));
 }
 function renderElements(){
- const list=$("elements"),q=$("search").value.trim().toLowerCase();list.innerHTML="";
- [...discovered].sort((a,b)=>a.localeCompare(b)).filter(n=>n.toLowerCase().includes(q)).filter(n=>{const w=worldDefs.find(x=>x.id===expansion.world)||worldDefs[0];return w.id==="All"||w.match(n);}).forEach(name=>{
+ const list=$("elements"),q=$("search").value.trim().toLowerCase();
+ list.innerHTML="";
+ const matches=[],seen=new Set();
+ const world=worldDefs.find(x=>x.id===expansion.world)||worldDefs[0];
+ const addMatch=(name,force=false)=>{
+  if(typeof name!=="string"||seen.has(name)||!name.toLowerCase().includes(q))return;
+  if(!force&&world.id!=="All"&&!world.match(name))return;
+  seen.add(name);matches.push(name);
+ };
+ // Always show everything the player has discovered, regardless of the selected world.
+ // World filters only affect the undiscovered catalogue entries.
+ for(const name of discovered)addMatch(name,true);
+ for(let i=0;i<CATALOG_SIZE&&matches.length<elementRenderLimit;i++){
+  const name=catalogElementName(i);
+  if(!discovered.has(name))addMatch(name,false);
+ }
+ if((localStorage.getItem("infcraft_sort")||"az")==="recent"){
+  const recent=[...discovered];
+  matches.sort((a,b)=>recent.indexOf(b)-recent.indexOf(a));
+ }else matches.sort((a,b)=>a.localeCompare(b));
+ matches.slice(0,elementRenderLimit).forEach(name=>{
   const el=document.createElement("div");el.className="element";el.draggable=true;
   el.innerHTML='<span>'+icon(name)+'</span><span>'+escapeHTML(name)+'</span>'+rarityHTML(name)+(firstDiscoveries.has(name)?'<span class="first-badge">FIRST</span>':'');
-  el.addEventListener("dragstart",e=>e.dataTransfer.setData("text/plain",name));el.addEventListener("click",()=>addItem(name,90+Math.random()*220,80+Math.random()*220));list.appendChild(el);
+  el.addEventListener("dragstart",e=>e.dataTransfer.setData("text/plain",name));
+  el.addEventListener("click",()=>{
+   if(!discovered.has(name)){
+    discovered.add(name);save();renderElements();
+   }
+   addItem(name,90+Math.random()*220,80+Math.random()*220);
+  });
+  list.appendChild(el);
  });
- $("count").textContent=discovered.size;updateBadges();
+ if(matches.length>=elementRenderLimit){
+  const more=document.createElement("button");
+  more.textContent="Load 300 more";more.style.cssText="width:100%;padding:10px;border:0;border-radius:9px;background:#eee;color:#333;font-weight:700";
+  more.addEventListener("click",()=>{elementRenderLimit+=300;renderElements();});
+  list.appendChild(more);
+ }
+ $("count").textContent=(catalogAllUnlocked?CATALOG_SIZE+discovered.size:discovered.size)+" discovered · 500,000 catalog elements";
+ updateBadges();
 }
 function showPlayerProgress(){
  const level=playerLevel(),base=(level-1)*(level-1)*100,next=xpForNext(),pct=Math.min(100,(expansion.xp-base)/(next-base)*100);
