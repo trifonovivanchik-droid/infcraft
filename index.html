@@ -742,9 +742,19 @@ async function runInfCommand(raw){
    if(!window.__infcraftBuildAdminPet)throw Error("Pet system is not ready. Reload the game and try again.");
    const petData=window.__infcraftBuildAdminPet(petId,mutationArg,level);
    if(!petData)throw Error("Unknown pet or mutation. Use pet IDs: slime, fox, owl, dragon, phoenix, cosmic, infinity, slimefox, twilight, stormwing, inferno, starphoenix, omnikit. Mutations: lucky, fiery, cosmic, prismatic, all, none.");
+   let targetUid=null;
    const ns=await db.collection("usernames").doc(playerName.toLowerCase()).get();
-   if(!ns.exists)throw Error("Player not found. Check the exact username.");
-   const targetUid=ns.data().uid;
+   if(ns.exists&&typeof ns.data().uid==="string")targetUid=ns.data().uid;
+   if(!targetUid){
+    const exact=await db.collection("players").where("name","==",playerName).limit(1).get();
+    if(!exact.empty)targetUid=exact.docs[0].id;
+   }
+   if(!targetUid){
+    const allPlayers=await db.collection("players").get();
+    const match=allPlayers.docs.find(doc=>String(doc.data().name||"").toLowerCase()===playerName.toLowerCase());
+    if(match)targetUid=match.id;
+   }
+   if(!targetUid)throw Error("Player not found. Check the account username shown in the game profile. If this player has never created a cloud account, they cannot receive pets yet.");
    if(typeof targetUid!=="string"||!targetUid)throw Error("Player account record is invalid.");
    const playerRef=db.collection("players").doc(targetUid),playerSnap=await playerRef.get();
    if(!playerSnap.exists)throw Error("Player profile not found.");
