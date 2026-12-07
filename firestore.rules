@@ -121,15 +121,16 @@ service cloud.firestore {
 
     // Only the original OWNER can assign or remove ADMIN and additional OWNER roles.
     match /users/{uid} {
-      allow read: if signedIn() && request.auth.uid == uid;
-      allow create, update: if isRootOwner()
-        && uid != "Mrzk1oWT3JNhhp0vnLYgvIbNwgK2"
+      allow read: if signedIn() && (request.auth.uid == uid || isRootOwner());
+      allow create, update: if uid != "Mrzk1oWT3JNhhp0vnLYgvIbNwgK2"
         && request.resource.data.keys().hasOnly(['role', 'name', 'updatedAt'])
-        && request.resource.data.role in ["ADMIN", "OWNER"]
         && validPlayerName(request.resource.data.name)
-        && request.resource.data.updatedAt is timestamp;
-      allow delete: if isRootOwner()
-        && uid != "Mrzk1oWT3JNhhp0vnLYgvIbNwgK2";
+        && request.resource.data.updatedAt is timestamp
+        && ((request.resource.data.role == "ADMIN" && isGameOwner())
+          || (request.resource.data.role == "OWNER" && isRootOwner()));
+      allow delete: if uid != "Mrzk1oWT3JNhhp0vnLYgvIbNwgK2"
+        && ((isGameOwner() && resource.data.role == "ADMIN")
+          || (isRootOwner() && resource.data.role == "OWNER"));
     }
 
     match /{document=**} {
