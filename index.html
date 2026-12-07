@@ -138,6 +138,44 @@ body[data-theme="dark"] #chatModal .chat-message,body[data-theme="purple"] #chat
 body[data-theme="dark"] #chatModal .chat-muted,body[data-theme="purple"] #chatModal .chat-muted{background:#454557;color:#eee}
 @media(max-width:650px){#chatModal .chat-layout{grid-template-columns:1fr;min-height:0}#chatModal .chat-list{max-height:190px}#chatModal .chat-compose{flex-direction:column;align-items:stretch}}
 
+
+/* iPad and small-screen header layout */
+@media (max-width: 900px) {
+  html, body { width:100%; max-width:100%; overflow-x:hidden; }
+  header {
+    height:auto !important; min-height:0; max-height:42vh;
+    overflow-y:auto; overflow-x:hidden;
+    display:block; padding:8px 10px; gap:0;
+  }
+  header .header-right {
+    width:100%; min-width:0; max-width:100%;
+    display:flex; flex-direction:column; align-items:stretch;
+    justify-content:flex-start; gap:7px;
+  }
+  .owner-name { width:100%; text-align:center; overflow-wrap:anywhere; }
+  #musicPlayer {
+    width:100%; max-width:100%; min-width:0;
+    display:flex; flex-wrap:wrap; justify-content:center;
+    white-space:normal; box-sizing:border-box;
+  }
+  #gameTools {
+    width:100%; min-width:0; max-width:100%;
+    display:grid !important;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:6px; justify-content:stretch;
+  }
+  #gameTools button {
+    width:100%; min-width:0; max-width:100%;
+    min-height:40px; padding:8px 5px !important;
+    font-size:clamp(10px, 1.7vw, 13px) !important;
+    white-space:normal; overflow-wrap:anywhere;
+  }
+  main { min-height:0; height:auto; flex:1 1 auto; }
+}
+@media (max-width: 430px) {
+  #gameTools { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .sidebar { width:118px; flex-basis:118px; }
+}
 </style>
 </head>
 <body>
