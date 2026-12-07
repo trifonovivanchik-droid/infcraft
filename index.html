@@ -1824,7 +1824,7 @@ window.infinityCraftLuck=luckMultiplier;
   box.innerHTML=serverCache.map(s=>'<div class="server-row"><b>'+esc(s.name)+'</b><small>'+(s.visibility==="private"?"🔒 Private":"🌐 Public")+' · '+esc(s.description||"")+'</small><div class="chat-actions"><button class="chat-primary" data-open-server="'+esc(s.id)+'">Open server</button></div></div>').join("");
   box.querySelectorAll("[data-open-server]").forEach(b=>b.addEventListener("click",()=>joinServer(b.dataset.openServer,false)));
  }
- async function joinServer(serverId,viaInvite){
+ async function joinServer(serverId,viaInvite,inviteCode){
   if(!requireAuth())return;
   try{
    const ref=db.collection("servers").doc(serverId), snap=await ref.get();
@@ -1833,7 +1833,7 @@ window.infinityCraftLuck=luckMultiplier;
    if(data.visibility==="private"&&!viaInvite&&data.ownerUid!==uid()){
     const member=await ref.collection("members").doc(uid()).get();if(!member.exists)throw new Error("This is a private server. Use its invite code.");
    }
-   await ref.collection("members").doc(uid()).set({uid:uid(),name:userName(),joinedAt:stamp()},{merge:true});
+   const memberData={uid:uid(),name:userName(),joinedAt:stamp()};if(viaInvite&&inviteCode)memberData.inviteCode=inviteCode;await ref.collection("members").doc(uid()).set(memberData,{merge:true});
    activeServer={id:serverId,...data};
    el("serverChatTitle").textContent="🖥️ "+data.name;
    el("serverMessageInput").disabled=false;el("sendServerMessage").disabled=false;
@@ -1877,7 +1877,7 @@ window.infinityCraftLuck=luckMultiplier;
   if(!requireAuth())return;
   const invite=String(el("serverInviteInput").value||"").trim().toUpperCase();
   if(!invite){setStatus("serverStatus","Enter an invite code.");return;}
-  try{const snap=await db.collection("serverInvites").doc(invite).get();if(!snap.exists)throw new Error("Invalid invite code.");await joinServer(snap.data().serverId,true);el("serverInviteInput").value="";}
+  try{const snap=await db.collection("serverInvites").doc(invite).get();if(!snap.exists)throw new Error("Invalid invite code.");await joinServer(snap.data().serverId,true,invite);el("serverInviteInput").value="";}
   catch(err){setStatus("serverStatus",err.message||err.code||"Could not join.");}
  }
  async function openReport(message,scope){
