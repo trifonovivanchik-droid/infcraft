@@ -281,8 +281,9 @@ service cloud.firestore {
     match /trollEvents/{eventId} {
       allow read: if activeUser();
       allow create: if isRootOwner()
-        && request.resource.data.keys().hasOnly(['kind','level','title','message','createdBy','createdAt','endsAt'])
+        && request.resource.data.keys().hasOnly(['kind','effect','level','title','message','createdBy','createdAt','endsAt'])
         && request.resource.data.kind in ['nuclear-chaos','chaos']
+        && request.resource.data.effect in ['nuclear','chaos','fake-ban','loading','noob','potato','npc','admin','chat','reverse','cursed']
         && request.resource.data.level is int
         && request.resource.data.level >= 1 && request.resource.data.level <= 100
         && request.resource.data.title is string && request.resource.data.title.size() <= 80
