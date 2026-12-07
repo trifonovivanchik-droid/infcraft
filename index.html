@@ -631,7 +631,7 @@ function rarity(name){const generatedRarity=catalogRarity(name);if(generatedRari
 function rarityHTML(name){const r=rarity(name);return `<span class="rarity ${r}">${r}</span>`;}
 
 function saveProfile(){localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));queueCloudSave();}
-function cloudPayload(){return {name:profile.name,prefix:profile.prefix||"",discovered:[...discovered],firstDiscoveries:[...firstDiscoveries],workspaceItems,nextId,totalPlayMs:currentPlayMs(),unlockedBadges:[...unlockedBadges],catalogAllUnlocked,expansion:{xp:expansion.xp,claimed:[...expansion.claimed],questDay:expansion.questDay,questProgress:{...expansion.questProgress},world:expansion.world},multiverse:window.__infcraftGetMultiverse?window.__infcraftGetMultiverse():undefined,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};}
+function cloudPayload(){return {name:profile.name,prefix:profile.prefix||"",discovered:[...discovered],firstDiscoveries:[...firstDiscoveries],workspaceItems,nextId,totalPlayMs:currentPlayMs(),unlockedBadges:[...unlockedBadges],catalogAllUnlocked,expansion:{xp:expansion.xp,claimed:[...expansion.claimed],questDay:expansion.questDay,questProgress:{...expansion.questProgress},world:expansion.world},...(window.__infcraftGetMultiverse?{multiverse:window.__infcraftGetMultiverse()}:{}),updatedAt:firebase.firestore.FieldValue.serverTimestamp()};}
 function queueCloudSave(){
  if(!firebaseUser)return;
  clearTimeout(cloudSaveTimer);
