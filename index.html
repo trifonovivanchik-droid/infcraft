@@ -176,6 +176,15 @@ body[data-theme="dark"] #chatModal .chat-muted,body[data-theme="purple"] #chatMo
   #gameTools { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .sidebar { width:118px; flex-basis:118px; }
 }
+
+#gameTools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#gameToolsMore{position:relative;display:inline-block}
+#gameToolsMore>summary{list-style:none;cursor:pointer;border:0;border-radius:8px;padding:8px 12px;background:#4b435d;color:white;font-weight:800;font-size:11px;white-space:nowrap}
+#gameToolsMore>summary::-webkit-details-marker{display:none}
+#gameToolsMore[open] .game-tools-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:1000;display:grid;grid-template-columns:repeat(2,minmax(150px,1fr));gap:6px;width:min(390px,85vw);padding:10px;background:#24212e;border:1px solid #ffffff30;border-radius:12px;box-shadow:0 12px 35px #0006}
+#gameToolsMore .game-tools-menu button{width:100%;min-width:0;text-align:left;white-space:normal}
+@media(max-width:650px){#gameTools{display:flex!important;justify-content:center;gap:5px}#gameToolsMore[open] .game-tools-menu{right:0;grid-template-columns:repeat(2,minmax(0,1fr));width:min(340px,90vw)}}
+
 </style>
 </head>
 <body>
@@ -1335,6 +1344,18 @@ $("modUnmute").addEventListener("click",async()=>{try{await removeTemporaryPunis
 $("modMuteSubmit").addEventListener("click",()=>applyMuteFromPanel().catch(e=>moderationStatus(e.code||e.message)));
 $("commandButton").insertAdjacentElement("afterend",(()=>{const b=document.createElement("button");b.id="moderationButton";b.textContent="🛡️ ADMINISTRATION";b.style.cssText="display:none;border:0;border-radius:9px;background:#176b55;color:white;padding:10px 12px;font-weight:700";b.addEventListener("click",openModerationPanel);return b;})());
 function updateModerationButton(){const b=$("moderationButton");if(b)b.style.display=canOpenModerationPanel()?"inline-block":"none";}
+
+function compactGameToolbar(){
+ const tools=$("gameTools");if(!tools||$("gameToolsMore"))return;
+ const more=document.createElement("details");more.id="gameToolsMore";more.className="game-tools-more";
+ const summary=document.createElement("summary");summary.textContent="☰ MORE";more.appendChild(summary);
+ const menu=document.createElement("div");menu.className="game-tools-menu";more.appendChild(menu);
+ const keep=new Set(["chatButton","ownerButton","commandButton","moderationButton"]);
+ Array.from(tools.querySelectorAll(":scope > button")).forEach(button=>{if(!keep.has(button.id))menu.appendChild(button);});
+ tools.appendChild(more);
+}
+compactGameToolbar();
+
 
 $("closeCommands").addEventListener("click",()=>$("commandModal").style.display="none");
 $("runCommand").addEventListener("click",()=>runInfCommand($("commandInput").value));
