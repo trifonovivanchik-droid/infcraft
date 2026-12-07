@@ -108,14 +108,15 @@ service cloud.firestore {
     match /bans/{uid} {
       allow get: if signedIn() && (request.auth.uid == uid || isGameOwner());
       allow list: if isGameOwner();
-      // ADMINs and OWNER can ban/unban accounts, but nobody can ban the OWNER.
-      allow create, update: if (isGameOwner() || isGameAdmin())
+      // ADMIN and OWNER roles may ban/unban regular players. All OWNER accounts
+      // (including the original OWNER) are protected from moderation actions.
+      allow create, update: if isGameAdmin()
         && !isProtectedOwner(uid)
         && request.resource.data.keys().hasOnly(['playerName', 'createdAt', 'createdBy'])
         && validPlayerName(request.resource.data.playerName)
         && request.resource.data.createdAt is timestamp
         && request.resource.data.createdBy == request.auth.uid;
-      allow delete: if (isGameOwner() || isGameAdmin())
+      allow delete: if isGameAdmin()
         && !isProtectedOwner(uid);
     }
 
