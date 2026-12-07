@@ -691,22 +691,22 @@ function isOwnerUser(user=firebaseUser){return !!user && (user.uid===OWNER_UID |
  function hideGameBanScreen(){const x=document.getElementById("gameBanScreen");if(x)x.style.display="none";}
  async function checkGameBan(user){if(!user||!db)return false;const snap=await db.collection("bans").doc(user.uid).get();if(snap.exists){showGameBanScreen(snap.data().playerName||profile.name);setAuthStatus("⛔ This account is banned.");return true;}hideGameBanScreen();return false;}
 let trustedAccountRole="PLAYER";
+let trustedPrivilege="PLAYER";
+const GAME_PRIVILEGES=["PLAYER","VIP","PREMIUM","CREATIVE","MODERATOR","ADMIN","SADMIN","BOSS","KING","EMPEROR","OP","FOUNDER","OWNER"];
+const ROOT_ONLY_PRIVILEGES=["KING","EMPEROR","OP","FOUNDER","OWNER"];
 function roleOf(name){return isOwnerUser()?"OWNER":trustedAccountRole;}
+function privilegeOf(){return firebaseUser?.uid===OWNER_UID?"OWNER":trustedPrivilege;}
 async function refreshAccountRole(user=firebaseUser){
-  trustedAccountRole="PLAYER";
+  trustedAccountRole="PLAYER";trustedPrivilege="PLAYER";
   if(!user)return trustedAccountRole;
   if(user.uid===OWNER_UID){
-    trustedAccountRole="OWNER";
-    try{
-      const snap=await db.collection("users").doc(user.uid).get();
-      if(!snap.exists || snap.data().role!=="OWNER")console.warn("Owner profile document is missing or has an unexpected role.");
-    }catch(err){console.warn("Could not read owner profile document:",err.code||err.message);}
+    trustedAccountRole="OWNER";trustedPrivilege="OWNER";
+    try{const snap=await db.collection("users").doc(user.uid).get();if(!snap.exists||snap.data().role!=="OWNER")console.warn("Owner profile document is missing or has an unexpected role.");}
+    catch(err){console.warn("Could not read owner profile document:",err.code||err.message);}
     return trustedAccountRole;
   }
-  try{
-    const snap=await db.collection("users").doc(user.uid).get();
-    if(snap.exists && ["ADMIN","OWNER","FOUNDER","MODERATOR"].includes(snap.data().role))trustedAccountRole=snap.data().role;
-  }catch(err){console.warn("Could not read account role:",err.code||err.message);}
+  try{const snap=await db.collection("users").doc(user.uid).get();if(snap.exists){if(["ADMIN","OWNER","FOUNDER","MODERATOR"].includes(snap.data().role))trustedAccountRole=snap.data().role;if(GAME_PRIVILEGES.includes(snap.data().privilege))trustedPrivilege=snap.data().privilege;}}
+  catch(err){console.warn("Could not read account role:",err.code||err.message);}
   return trustedAccountRole;
 }
 function renderAccountHeader(){
@@ -716,7 +716,7 @@ function renderAccountHeader(){
   hdr.innerHTML=`${escapeHTML(shownName)} <b>${roleOf(profile.name)}</b>`;
 }
 function allRecipeElements(){const all=new Set(starter);for(const [a,b,c] of recipeRows){all.add(a);all.add(b);all.add(c);}return all;}
-function openCommandCenter(){ $("commandModal").style.display="flex"; $("signedPlayer").textContent=`Signed in as ${profile.name} · ${roleOf(profile.name)}${profile.prefix?" · "+profile.prefix:""}`; $("commandInput").focus(); }
+function openCommandCenter(){ $("commandModal").style.display="flex"; $("signedPlayer").textContent=`Signed in as ${profile.name} · ${roleOf(profile.name)} · ${privilegeOf()}${profile.prefix?" · "+profile.prefix:""}`; $("commandInput").focus(); }
 function commandHelp(){return `PLAYER: /inventory (/inv), /inventory clear (/ic), /profile (/prof), /leaderboard (/lb), /raritytop (/rt), /help (/h)\nADMIN + OWNER + FOUNDER + MODERATOR: /ban [name] (/pb), /unban [name] (/pu)\nFOUNDER + MODERATOR + OWNER: /admin add [name] (/aa), /admin remove [name] (/ar), /admin list (/al), /player info [name] (/pi), /clear [name] (/cl), /rank set [name] [rank] (/rs), /rank remove [name] (/rr)\nOWNER: /owner add [name], /owner remove [name], /owner list; /admin add [name] (/aa), /admin remove [name] (/ar), /admin list (/al), /player info [name] (/pi), /give [name] [element] (/g), /giveall [name] (/ga), /clear [name] (/cl), /givepet [name] [pet-id] [mutation|all|none] [level] (/gp), /rank set [name] [rank] (/rs), /rank remove [name] (/rr)\nTROLL: /troll open (/to), /troll remove [name] [element] (/tr), /troll clear [name] (/tc), /troll prefix [name] [text] (/tp), /troll unprefix [name] (/tup), /troll reset [name] (/treset)\nPREFIX: /prefix give [name] [text] (/pg), /prefix remove [name] (/pr), /prefix list (/pl), /prefix duration [name] [time] (/pd), /myprefix [text] (/mp), /myprefix reset (/mpr)\nSECURITY: /security lock (/sl), /security unlock (/su).\nNote: global accounts, bans, admin roles and unique names require Firebase backend setup.`;}
 async function resolvePlayerUidByName(playerName){
  const key=String(playerName||"").trim().toLowerCase();
@@ -740,7 +740,7 @@ async function runInfCommand(raw){
  else if(["/help","/h","/owner","/oh","/adminhelp","/ah"].includes(cmd)){msg=commandHelp();}
  else if((cmd==="/inventory"&&parts[0]==="clear")||["/inventoryclear","/ic"].includes(cmd)){if(!confirm("Clear your discovered inventory? This cannot be undone."))return;discovered=new Set(starter);firstDiscoveries.clear();save();renderElements();msg="Your local inventory has been reset.";}
  else if(["/inventory","/inv"].includes(cmd)){msg=`Your inventory: ${catalogAllUnlocked?CATALOG_SIZE+discovered.size:discovered.size} discovered elements.`;}
- else if(["/profile","/prof"].includes(cmd)){msg=`Name: ${profile.name}\nRole: ${role}\nPrefix: ${profile.prefix||"(none)"}\nElements: ${discovered.size}`;}
+ else if(["/profile","/prof"].includes(cmd)){msg=`Name: ${profile.name}\nRole: ${role}\nPrivilege: ${privilegeOf()}\nPrefix: ${profile.prefix||"(none)"}\nElements: ${discovered.size}`;}
  else if(["/leaderboard","/lb"].includes(cmd)){msg="Opening leaderboard.";$("leaderboardModal").style.display="flex";renderLeaderboard("discoveries");}
  else if(["/raritytop","/rt"].includes(cmd)){const limits={Transcendent:10,Infinite:7,Omniversal:5,Absolute:3,Unreal:1};msg="RARITY TOP (local preview)\n"+Object.entries(limits).map(([r,n])=>`${r}: maximum ${n} worldwide`).join("\n")+"\nWorldwide claims activate only after Firebase backend is configured.";}
  else if(["/admin","/aa","/ar","/al"].includes(cmd)||cmd==="/rank"||["/rs","/rr"].includes(cmd)||["/give","/g","/giveall","/ga","/givepet","/gp","/clear","/cl","/player","/ban","/unban","/pb","/pu"].includes(cmd)){
@@ -751,8 +751,25 @@ async function runInfCommand(raw){
   if(sub==="add"||sub==="/aa"){let n=target();if(!n)throw Error("Usage: /admin add [name]");if(isOwnerName(n))throw Error("Owner cannot be added as ADMIN.");if(!firebaseUser||!firebaseReady)throw Error("Sign in to Firebase first.");const ns=await db.collection("usernames").doc(n.toLowerCase()).get();if(!ns.exists)throw Error("Player not found. Check the exact registered username.");const targetUid=ns.data().uid;if(typeof targetUid!=="string"||!targetUid)throw Error("Player account record is invalid.");await protectOwnerTarget(targetUid);await db.collection("users").doc(targetUid).set({role:"ADMIN",name:n,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});msg=`${n} is now ADMIN. Firebase Firestore saved the role securely.`;}
   else if(sub==="remove"||sub==="/ar"){let n=target();if(!n)throw Error("Usage: /admin remove [name]");if(!firebaseUser||!firebaseReady)throw Error("Sign in to Firebase first.");const ns=await db.collection("usernames").doc(n.toLowerCase()).get();if(!ns.exists)throw Error("Player not found. Check the exact registered username.");const targetUid=ns.data().uid;if(typeof targetUid!=="string"||!targetUid)throw Error("Player account record is invalid.");await protectOwnerTarget(targetUid);await db.collection("users").doc(targetUid).delete();msg=`${n} no longer has ADMIN access. Firebase Firestore removed the role.`;}
   else if(sub==="list"||sub==="/al"){msg="Use Firebase users records to verify assigned ADMIN accounts."; }
-  else if(sub==="set"||sub==="/rs"){let n=target(),r=target();if(r==="ADMIN"){profile.admins=[...new Set([...profile.admins,n])];msg=`${n} is now ADMIN.`;}else msg="Only ADMIN assignment is supported in this prototype; OWNER is reserved.";}
-  else if(sub==="remove"||sub==="/rr"){let n=target();profile.admins=profile.admins.filter(x=>x!==n);msg=`Special rank removed from ${n}.`;}
+  else if(sub==="set"||sub==="/rs"){
+    const n=target(),r=String(target()||"").toUpperCase();
+    if(!n||!r)throw Error("Usage: /rank set [name] [PLAYER|VIP|PREMIUM|CREATIVE|MODERATOR|ADMIN|SADMIN|BOSS|KING|EMPEROR|OP|FOUNDER|OWNER]");
+    if(!GAME_PRIVILEGES.includes(r))throw Error("Unknown rank. Available: "+GAME_PRIVILEGES.join(", "));
+    if(ROOT_ONLY_PRIVILEGES.includes(r))needRootOwner();
+    if(!firebaseUser||!firebaseReady||!db)throw Error("Sign in to Firebase first.");
+    const targetUid=await resolvePlayerUidByName(n);await protectOwnerTarget(targetUid);
+    await db.collection("users").doc(targetUid).set({privilege:r,name:n,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+    if(targetUid===firebaseUser.uid)trustedPrivilege=r;
+    msg=n+" received the "+r+" privilege. Firebase saved it. This rank does not grant staff permissions by itself.";
+  }
+  else if(sub==="remove"||sub==="/rr"){
+    const n=target();if(!n)throw Error("Usage: /rank remove [name]");
+    if(!firebaseUser||!firebaseReady||!db)throw Error("Sign in to Firebase first.");
+    const targetUid=await resolvePlayerUidByName(n);await protectOwnerTarget(targetUid);
+    await db.collection("users").doc(targetUid).set({privilege:"PLAYER",name:n,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+    if(targetUid===firebaseUser.uid)trustedPrivilege="PLAYER";
+    msg="Special privilege removed from "+n+". They are now PLAYER.";
+  }
   else if(sub==="/give"||sub==="/g"){let n="",element="";if(parts.length===1){n=profile.name;element=parts[0];}else{n=target();element=parts.join(" ");if(["me","self","myself"].includes(String(n).toLowerCase()))n=profile.name;}if(!n||!element)throw Error("Usage: /give [player-name] [element] OR /give [element]");if(!firebaseUser)throw Error("Sign in first. Only the authenticated OWNER account can use /give.");if(!db)throw Error("Firebase Database is unavailable.");if(!element||element.length>60||/[<>]/.test(element))throw Error("Enter a valid element name (1–60 characters).");let targetUid;if(n.toLowerCase()===String(profile.name).toLowerCase()&&isOwnerUser()){targetUid=firebaseUser.uid;}else{targetUid=await resolvePlayerUidByName(n);}if(typeof targetUid!=="string"||!targetUid)throw Error("This player's account record is invalid.");await protectOwnerTarget(targetUid);const playerRef=db.collection("players").doc(targetUid);const playerSnap=await playerRef.get();if(!playerSnap.exists)throw Error("Player profile not found.");const owned=playerSnap.data().discovered||[];if(owned.some(x=>String(x).toLowerCase()===element.toLowerCase()))throw Error(n+" already has "+element+".");await playerRef.update({discovered:firebase.firestore.FieldValue.arrayUnion(element),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});if(targetUid===firebaseUser.uid){discovered.add(element);save();renderElements();}msg=`🎁 Added ${element} to ${n}’s cloud inventory!`;}
   else if(sub==="/givepet"||sub==="/gp"){
    const playerName=target(),petId=(target()||"").toLowerCase(),mutationArg=(target()||"none").toLowerCase(),levelArg=target()||"1";
