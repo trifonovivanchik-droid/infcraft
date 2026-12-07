@@ -1846,8 +1846,20 @@ $("worldBossButton").onclick=()=>{multi.worldBossHits=(multi.worldBossHits||0)+1
 function openMulti(){renderMulti();bindMulti();$("multiverseModal").style.display="flex";}
 const style=document.createElement("style");style.textContent="#multiverseModal .modal{width:min(900px,96vw);max-height:90vh;overflow:auto}#multiverseModal .multi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}#multiverseModal select{max-width:100%;padding:8px;border:1px solid #ddd;border-radius:8px;margin:4px 2px}#multiverseModal .quest-row{overflow-wrap:anywhere}";document.head.appendChild(style);
 document.body.insertAdjacentHTML("beforeend",'<div class="modal-backdrop" id="multiverseModal"><div class="modal game-panel"><h2>♾️ INFINITY CRAFT — THE MULTIVERSE UPDATE</h2><p>Explore new dimensions, hatch pets, collect artifacts and build your empire!</p><div id="multiStats" class="quest-row"></div><div class="multi-grid"><section><h3>🥚 Pet Eggs & Luck</h3><div id="petList"></div><div id="artifactList"></div><div class="quest-row"><h3>🧬 Pet Fusion Chamber</h3><p>Combine two pets to create a hybrid. Both pets are consumed.</p><div id="petFusionUI"></div></div><div class="quest-row"><h3>☣️ Mutation Machine</h3><p>Mutate a pet to boost its luck.</p><div id="petMutationUI"></div></div></section><section><h3>🌌 Dimensions</h3><div id="dimensionList"></div><div id="dungeonInfo" class="quest-row"></div></section><section><h3>🏰 Kingdom Builder</h3><div id="kingdomInfo" class="quest-row"></div><div id="prestigeInfo" class="quest-row"></div></section><section><h3>🌲 Survival Craft</h3><div id="survivalInfo" class="quest-row"></div><div id="marketInfo" class="quest-row"></div></section><section><h3>🌠 Events & Corruption</h3><div id="eventInfo" class="quest-row"></div></section><section><h3>🔮 Element Fusion</h3><div id="fusionInfo" class="quest-row"></div></section><section><h3>🧬 Evolution & Secrets</h3><div id="evolutionInfo" class="quest-row"></div><div id="corruptionInfo" class="quest-row"></div><div id="dailyMysteryInfo" class="quest-row"></div></section><section><h3>🌋 World Boss Event</h3><div id="worldBossInfo" class="quest-row"></div></section></div><div class="modal-actions"><button class="secondary" id="closeMultiverse">Close</button></div></div></div>');
-const tools=$("gameTools");const btn=document.createElement("button");btn.id="multiverseButton";btn.textContent="♾️ MULTIVERSE";tools.insertBefore(btn,tools.firstChild);
+const tools=$("gameTools");const btn=document.createElement("button");btn.id="multiverseButton";btn.textContent="🧬 MUTATION LAB & MULTIVERSE";
+const moreMenu=$("gameToolsMore")?.querySelector(".game-tools-menu");
+if(moreMenu)moreMenu.appendChild(btn);else tools.insertBefore(btn,tools.firstChild);
 $("multiverseButton").addEventListener("click",openMulti);$("closeMultiverse").addEventListener("click",()=>$("multiverseModal").style.display="none");
+function addMoreShortcut(id,label,targetId){
+ const menu=$("gameToolsMore")?.querySelector(".game-tools-menu");if(!menu||$(id))return;
+ const b=document.createElement("button");b.id=id;b.type="button";b.textContent=label;menu.appendChild(b);
+ b.addEventListener("click",()=>{openMulti();setTimeout(()=>$(targetId)?.scrollIntoView({behavior:"smooth",block:"center"}),120);});
+}
+addMoreShortcut("dailyRewardsShortcut","🎁 DAILY REWARDS","dailyMysteryInfo");
+addMoreShortcut("tradingShortcut","🛒 TRADING","marketInfo");
+addMoreShortcut("mutationShortcut","☣️ PET MUTATIONS","petMutationUI");
+const hallShortcut=document.createElement("button");hallShortcut.id="hallMoreShortcut";hallShortcut.type="button";hallShortcut.textContent="🏆 HALL OF FAME";
+const menuForHall=$("gameToolsMore")?.querySelector(".game-tools-menu");if(menuForHall){menuForHall.appendChild(hallShortcut);hallShortcut.addEventListener("click",()=>$("hallOpen")?.click());}
 
 // Secret recipes are discoverable in the normal crafting workspace.
 if(typeof recipes!=="undefined"&&recipes&&recipes.set){
