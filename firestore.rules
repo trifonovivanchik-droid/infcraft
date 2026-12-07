@@ -22,7 +22,7 @@ service cloud.firestore {
       return data.keys().hasOnly([
         'name', 'prefix', 'discovered', 'firstDiscoveries',
         'workspaceItems', 'nextId', 'totalPlayMs', 'unlockedBadges',
-        'createdAt', 'updatedAt', 'catalogAllUnlocked', 'expansion'
+        'createdAt', 'updatedAt', 'catalogAllUnlocked', 'expansion', 'multiverse'
       ])
       && validPlayerName(data.name)
       && data.prefix is string
@@ -34,6 +34,7 @@ service cloud.firestore {
       && data.totalPlayMs is number
       && data.unlockedBadges is list
       && (!('catalogAllUnlocked' in data) || data.catalogAllUnlocked is bool)
+      && (!('multiverse' in data) || (data.multiverse is map && data.multiverse.keys().hasOnly(['pets', 'equipped', 'artifacts', 'kingdom', 'prestige', 'dimension', 'survival', 'lastDaily', 'lastEvent', 'lastMeteor', 'corruption', 'marketDay', 'marketStock', 'mutationEnergy']) && data.multiverse.pets is list))
       && (!('createdAt' in data) || data.createdAt is timestamp)
       && (!('updatedAt' in data) || data.updatedAt is timestamp)
       && (!('expansion' in data) || (
@@ -61,7 +62,7 @@ service cloud.firestore {
       ) || (
         isGameOwner()
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['discovered', 'updatedAt', 'prefix', 'firstDiscoveries', 'catalogAllUnlocked'])
+          .hasOnly(['discovered', 'updatedAt', 'prefix', 'firstDiscoveries', 'catalogAllUnlocked', 'multiverse'])
         && request.resource.data.discovered is list
         && request.resource.data.discovered.size() <= 10000
         && request.resource.data.updatedAt is timestamp
@@ -70,6 +71,7 @@ service cloud.firestore {
         && request.resource.data.firstDiscoveries is list
         && request.resource.data.firstDiscoveries.size() <= 10000
         && request.resource.data.catalogAllUnlocked is bool
+        && (!('multiverse' in request.resource.data) || (request.resource.data.multiverse is map && request.resource.data.multiverse.keys().hasOnly(['pets', 'equipped', 'artifacts', 'kingdom', 'prestige', 'dimension', 'survival', 'lastDaily', 'lastEvent', 'lastMeteor', 'corruption', 'marketDay', 'marketStock', 'mutationEnergy']) && request.resource.data.multiverse.pets is list))
       ) || (
         isGameAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['prefix', 'updatedAt'])
