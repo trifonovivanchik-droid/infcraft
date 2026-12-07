@@ -210,11 +210,11 @@ service cloud.firestore {
       match /members/{memberUid} {
         allow read: if signedIn() && (request.auth.uid == memberUid || isServerMember(serverId) || isServerOwner(serverId));
         allow create: if activeUser() && memberUid == request.auth.uid
-          && request.resource.data.keys().hasOnly(['uid','name','joinedAt','role'])
+          && request.resource.data.keys().hasOnly(['uid','name','joinedAt','role','inviteCode'])
           && request.resource.data.uid == request.auth.uid
           && validPlayerName(request.resource.data.name)
           && request.resource.data.joinedAt is timestamp
-          && (!('role' in request.resource.data) || request.resource.data.role == 'owner' && isServerOwner(serverId));
+          && ((('role' in request.resource.data) && request.resource.data.role == 'owner' && isServerOwner(serverId))\n            || (!('role' in request.resource.data) && get(/databases/$(database)/documents/servers/$(serverId)).data.visibility == 'public')\n            || (!('role' in request.resource.data) && get(/databases/$(database)/documents/servers/$(serverId)).data.visibility == 'private'\n              && request.resource.data.inviteCode is string\n              && exists(/databases/$(database)/documents/serverInvites/$(request.resource.data.inviteCode))\n              && get(/databases/$(database)/documents/serverInvites/$(request.resource.data.inviteCode)).data.serverId == serverId));
         allow update: if activeUser() && memberUid == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
           && validPlayerName(request.resource.data.name);
