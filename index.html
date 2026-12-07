@@ -584,13 +584,14 @@ let sessionStartedAt = Date.now();
 let unlockedBadges = new Set();
 let badgeToastSeen = new Set();
 
+function cleanGeneratedElementName(name){return typeof name==="string"?name.replace(/\s+—\s+.+\s+\+\s+.+$/,""):name;}
 try{
  const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
- if(saved?.discovered) discovered=new Set([...starter,...saved.discovered]);
- if(Array.isArray(saved?.craftedRecipes))craftedRecipes=saved.craftedRecipes;
+ if(saved?.discovered) discovered=new Set([...starter,...saved.discovered.map(cleanGeneratedElementName)]);
+ if(Array.isArray(saved?.craftedRecipes))craftedRecipes=saved.craftedRecipes.map(r=>({...r,result:cleanGeneratedElementName(r.result)}));
  if(saved?.catalogAllUnlocked===true) catalogAllUnlocked=true;
- if(saved?.firstDiscoveries) firstDiscoveries=new Set(saved.firstDiscoveries);
- if(Array.isArray(saved?.workspaceItems)) workspaceItems=saved.workspaceItems;
+ if(saved?.firstDiscoveries) firstDiscoveries=new Set(saved.firstDiscoveries.map(cleanGeneratedElementName));
+ if(Array.isArray(saved?.workspaceItems)) workspaceItems=saved.workspaceItems.map(item=>({...item,name:cleanGeneratedElementName(item.name)}));
  if(Number.isFinite(saved?.nextId)) nextId=saved.nextId;
  if(Number.isFinite(saved?.totalPlayMs)) totalPlayMs=saved.totalPlayMs;
  if(Array.isArray(saved?.unlockedBadges)) unlockedBadges=new Set(saved.unlockedBadges);
@@ -949,7 +950,7 @@ function generateFallback(a,b){
  for(const ch of pair.join("|")){hash^=ch.charCodeAt(0);hash=Math.imul(hash,16777619);}
  const adjective=themes[0][(hash>>>0)%themes[0].length];
  const noun=themes[1][((hash>>>8)>>>0)%themes[1].length];
- return adjective+" "+noun+" — "+clean(pair[0])+" + "+clean(pair[1]);
+ return adjective+" "+noun;
 }
 $("workspace").addEventListener("dragover",e=>e.preventDefault());
 $("workspace").addEventListener("drop",e=>{
