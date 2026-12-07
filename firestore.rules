@@ -275,6 +275,39 @@ service cloud.firestore {
       allow delete: if isGameOwner();
     }
 
+
+    // OWNER-only global troll events. Signed-in active players may read events;
+    // only the original OWNER can create them. Events never mutate player data.
+    match /trollEvents/{eventId} {
+      allow read: if activeUser();
+      allow create: if isRootOwner()
+        && request.resource.data.keys().hasOnly(['kind','level','title','message','createdBy','createdAt','endsAt'])
+        && request.resource.data.kind in ['nuclear-chaos','chaos']
+        && request.resource.data.level is int
+        && request.resource.data.level >= 1 && request.resource.data.level <= 100
+        && request.resource.data.title is string && request.resource.data.title.size() <= 80
+        && request.resource.data.message is string && request.resource.data.message.size() <= 240
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.endsAt is timestamp;
+      allow update, delete: if false;
+    }
+
+    // Private action journal: only the original OWNER can read or write it.
+    match /trollLogs/{logId} {
+      allow read: if isRootOwner();
+      allow create: if isRootOwner()
+        && request.resource.data.keys().hasOnly(['actorUid','actorName','action','level','createdAt'])
+        && request.resource.data.actorUid == request.auth.uid
+        && validPlayerName(request.resource.data.actorName)
+        && request.resource.data.action is string
+        && request.resource.data.action.size() <= 120
+        && request.resource.data.level is int
+        && request.resource.data.level >= 1 && request.resource.data.level <= 100
+        && request.resource.data.createdAt is timestamp;
+      allow update, delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
