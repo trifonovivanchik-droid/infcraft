@@ -86,3 +86,54 @@ exports.setAdminRole = onCall({ region: "us-central1" }, async (request) => {
   }
   return { ok: true, role: action === "add" ? "ADMIN" : "PLAYER", targetName };
 });
+
+
+// Owner-only account moderation. A ban disables the Firebase Authentication
+// account and revokes existing refresh tokens; unban re-enables the account.
+const { getAuth } = require("firebase-admin/auth");
+exports.moderatePlayer = onCall({ region: "us-central1" }, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Sign in first.");
+  }
+  if (request.auth.uid !== OWNER_UID) {
+    throw new HttpsError("permission-denied", "Only the verified game OWNER can ban or unban players.");
+  }
+
+  const targetName = String(request.data?.targetName || "").trim();
+  const action = String(request.data?.action || "").toLowerCase();
+  if (!/^[A-Za-z0-9_]{3,20}$/.test(targetName) || !["ban", "unban"].includes(action)) {
+    throw new HttpsError("invalid-argument", "Use /ban [player-name] or /unban [player-name].");
+  }
+
+  const usernameSnap = await db.collection("usernames").doc(targetName.toLowerCase()).get();
+  if (!usernameSnap.exists) {
+    throw new HttpsError("not-found", "Player not found. Check the exact registered username.");
+  }
+  const targetUid = usernameSnap.data().uid;
+  if (typeof targetUid !== "string" || !targetUid || targetUid === OWNER_UID) {
+    throw new HttpsError("failed-precondition", "The OWNER account cannot be banned or modified.");
+  }
+
+  try {
+    if (action === "ban") {
+      await getAuth().updateUser(targetUid, { disabled: true });
+      await getAuth().revokeRefreshTokens(targetUid);
+    } else {
+      await getAuth().updateUser(targetUid, { disabled: false });
+    }
+  } catch (error) {
+    if (error.code === "auth/user-not-found") {
+      throw new HttpsError("not-found", "The player's Firebase account no longer exists.");
+    }
+    throw new HttpsError("internal", "Firebase could not update this player's account.");
+  }
+
+  await db.collection("moderation").doc(targetUid).set({
+    status: action === "ban" ? "BANNED" : "ACTIVE",
+    playerName: targetName,
+    updatedAt: FieldValue.serverTimestamp(),
+    updatedBy: request.auth.uid
+  }, { merge: true });
+
+  return { ok: true, action, targetName };
+});
