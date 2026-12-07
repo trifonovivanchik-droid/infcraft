@@ -1759,8 +1759,7 @@ window.infinityCraftLuck=luckMultiplier;
   if(el("chatTextSize"))el("chatTextSize").value=prefs.size;
   document.querySelectorAll("#chatModal .chat-message p").forEach(p=>p.style.fontSize=prefs.size+"px");
  }
- function filtered(text){if(!prefs.filter)return text;let out=text;CHAT_BAD_WORDS.forEach(w=>{if(w)out=out.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g,"\\</script>
-</body>"),"ig"),"•••");});return out;}
+ function filtered(text){if(!prefs.filter)return text;let out=String(text||"");CHAT_BAD_WORDS.forEach(w=>{if(w)out=out.replace(new RegExp(w,"ig"),"•••");});return out;}
  function requireAuth(){if(!uid()){setStatus("globalChatStatus","Please sign in to use chat.");return false;}return true;}
  function stopListeners(){if(globalUnsub){globalUnsub();globalUnsub=null;}if(serverUnsub){serverUnsub();serverUnsub=null;}}
  function openChat(){if(!requireAuth())return;el("chatModal").style.display="flex";switchTab(activeTab);listenGlobal();loadServers();applyPrefs();}
