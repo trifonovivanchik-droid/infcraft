@@ -16,7 +16,12 @@ service cloud.firestore {
     function isGameAdmin() {
       return signedIn()
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ["ADMIN", "OWNER"];
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ["ADMIN", "OWNER", "FOUNDER", "MODERATOR"];
+    }
+    function isGameFounder() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ["FOUNDER", "MODERATOR", "OWNER"];
     }
     function isProtectedOwner(uid) {
       return uid == "Mrzk1oWT3JNhhp0vnLYgvIbNwgK2"
@@ -127,11 +132,12 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['role', 'name', 'updatedAt'])
         && validPlayerName(request.resource.data.name)
         && request.resource.data.updatedAt is timestamp
-        && ((request.resource.data.role == "ADMIN" && isGameOwner())
-          || (request.resource.data.role == "OWNER" && isRootOwner()));
+        && ((request.resource.data.role == "ADMIN" && isGameFounder())
+          || (request.resource.data.role == "OWNER" && isRootOwner())
+          || (request.resource.data.role in ["FOUNDER", "MODERATOR"] && isRootOwner()));
       allow delete: if uid != "Mrzk1oWT3JNhhp0vnLYgvIbNwgK2"
-        && ((isGameOwner() && resource.data.role == "ADMIN")
-          || (isRootOwner() && resource.data.role == "OWNER"));
+        && ((isGameFounder() && resource.data.role == "ADMIN")
+          || (isRootOwner() && resource.data.role in ["OWNER", "FOUNDER", "MODERATOR"]));
     }
 
     match /{document=**} {
