@@ -157,6 +157,124 @@ service cloud.firestore {
           || (isRootOwner() && resource.data.role in ["OWNER", "FOUNDER", "MODERATOR"]));
     }
 
+
+    // Chat and server access. Private server contents are visible only to members.
+    function activeUser() {
+      return signedIn() && !exists(/databases/$(database)/documents/bans/$(request.auth.uid));
+    }
+    function isServerMember(serverId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/servers/$(serverId)/members/$(request.auth.uid));
+    }
+    function isServerOwner(serverId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/servers/$(serverId))
+        && get(/databases/$(database)/documents/servers/$(serverId)).data.ownerUid == request.auth.uid;
+    }
+    function validChatMessage(data) {
+      return data.keys().hasOnly(['senderUid','senderName','senderPrefix','text','createdAt'])
+        && data.senderUid == request.auth.uid
+        && validPlayerName(data.senderName)
+        && data.senderPrefix is string && data.senderPrefix.size() <= 30
+        && data.text is string && data.text.size() > 0 && data.text.size() <= 500
+        && data.createdAt is timestamp;
+    }
+    match /globalChat/{messageId} {
+      allow read: if activeUser();
+      allow create: if activeUser() && validChatMessage(request.resource.data);
+      allow delete: if signedIn() && (resource.data.senderUid == request.auth.uid || isGameOwner());
+      allow update: if false;
+    }
+    match /servers/{serverId} {
+      allow get: if signedIn() && (resource.data.visibility == "public"
+        || resource.data.ownerUid == request.auth.uid || isServerMember(serverId));
+      allow list: if signedIn() && resource.data.visibility == "public";
+      allow create: if activeUser()
+        && request.resource.data.keys().hasOnly(['name','description','visibility','ownerUid','ownerName','createdAt','chatEnabled','slowModeSeconds'])
+        && request.resource.data.name is string && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 32
+        && request.resource.data.description is string && request.resource.data.description.size() <= 120
+        && request.resource.data.visibility in ['public','private']
+        && request.resource.data.ownerUid == request.auth.uid
+        && validPlayerName(request.resource.data.ownerName)
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.chatEnabled == true
+        && request.resource.data.slowModeSeconds == 0;
+      allow update: if isServerOwner(serverId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','description','chatEnabled','slowModeSeconds'])
+        && request.resource.data.name is string && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 32
+        && request.resource.data.description is string && request.resource.data.description.size() <= 120
+        && request.resource.data.chatEnabled is bool
+        && request.resource.data.slowModeSeconds is int
+        && request.resource.data.slowModeSeconds >= 0 && request.resource.data.slowModeSeconds <= 30;
+      allow delete: if isServerOwner(serverId);
+      match /members/{memberUid} {
+        allow read: if signedIn() && (request.auth.uid == memberUid || isServerMember(serverId) || isServerOwner(serverId));
+        allow create: if activeUser() && memberUid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid','name','joinedAt','role'])
+          && request.resource.data.uid == request.auth.uid
+          && validPlayerName(request.resource.data.name)
+          && request.resource.data.joinedAt is timestamp
+          && (!('role' in request.resource.data) || request.resource.data.role == 'owner' && isServerOwner(serverId));
+        allow update: if activeUser() && memberUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+          && validPlayerName(request.resource.data.name);
+        allow delete: if signedIn() && (request.auth.uid == memberUid || isServerOwner(serverId));
+      }
+      match /messages/{messageId} {
+        allow read: if activeUser() && isServerMember(serverId);
+        allow create: if activeUser() && isServerMember(serverId)
+          && get(/databases/$(database)/documents/servers/$(serverId)).data.chatEnabled == true
+          && validChatMessage(request.resource.data);
+        allow delete: if signedIn() && isServerMember(serverId)
+          && (resource.data.senderUid == request.auth.uid || isServerOwner(serverId));
+        allow update: if false;
+      }
+    }
+    match /serverInvites/{inviteCode} {
+      allow get: if activeUser();
+      allow list: if false;
+      allow create: if activeUser()
+        && inviteCode.matches('^[A-Z2-9]{9}
+      allow read, write: if false;
+    }
+  }
+})
+        && request.resource.data.keys().hasOnly(['serverId','createdBy','createdAt'])
+        && request.resource.data.serverId is string
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt is timestamp
+        && isServerOwner(request.resource.data.serverId);
+      allow update, delete: if signedIn()
+        && resource.data.createdBy == request.auth.uid
+        && isServerOwner(resource.data.serverId);
+    }
+    match /chatReports/{reportId} {
+      allow create: if activeUser()
+        && request.resource.data.keys().hasOnly(['scope','serverId','messageId','senderUid','senderName','reporterUid','reporterName','messageText','reason','details','createdAt','status'])
+        && request.resource.data.scope in ['global','server']
+        && (request.resource.data.scope == 'global' && request.resource.data.serverId == null
+          || request.resource.data.scope == 'server' && request.resource.data.serverId is string && isServerMember(request.resource.data.serverId))
+        && request.resource.data.messageId is string
+        && request.resource.data.senderUid is string && request.resource.data.senderUid != request.auth.uid
+        && validPlayerName(request.resource.data.senderName)
+        && request.resource.data.reporterUid == request.auth.uid
+        && validPlayerName(request.resource.data.reporterName)
+        && request.resource.data.messageText is string && request.resource.data.messageText.size() <= 500
+        && request.resource.data.reason is string && request.resource.data.reason.size() <= 80
+        && request.resource.data.details is string && request.resource.data.details.size() <= 300
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.status == 'open';
+      allow read: if signedIn() && (resource.data.reporterUid == request.auth.uid
+        || isGameAdmin()
+        || (resource.data.scope == 'server' && isServerOwner(resource.data.serverId)));
+      allow update: if isGameAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reviewedAt','reviewedBy'])
+        && request.resource.data.status in ['open','reviewed','dismissed']
+        && request.resource.data.reviewedBy == request.auth.uid
+        && request.resource.data.reviewedAt is timestamp;
+      allow delete: if isGameOwner();
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
