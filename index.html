@@ -631,7 +631,7 @@ function rarity(name){const generatedRarity=catalogRarity(name);if(generatedRari
 function rarityHTML(name){const r=rarity(name);return `<span class="rarity ${r}">${r}</span>`;}
 
 function saveProfile(){localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));queueCloudSave();}
-function cloudPayload(){return {name:profile.name,prefix:profile.prefix||"",discovered:[...discovered],firstDiscoveries:[...firstDiscoveries],workspaceItems,nextId,totalPlayMs:currentPlayMs(),unlockedBadges:[...unlockedBadges],catalogAllUnlocked,expansion:{xp:expansion.xp,claimed:[...expansion.claimed],questDay:expansion.questDay,questProgress:{...expansion.questProgress},world:expansion.world},updatedAt:firebase.firestore.FieldValue.serverTimestamp()};}
+function cloudPayload(){return {name:profile.name,prefix:profile.prefix||"",discovered:[...discovered],firstDiscoveries:[...firstDiscoveries],workspaceItems,nextId,totalPlayMs:currentPlayMs(),unlockedBadges:[...unlockedBadges],catalogAllUnlocked,expansion:{xp:expansion.xp,claimed:[...expansion.claimed],questDay:expansion.questDay,questProgress:{...expansion.questProgress},world:expansion.world},multiverse:window.__infcraftGetMultiverse?window.__infcraftGetMultiverse():undefined,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};}
 function queueCloudSave(){
  if(!firebaseUser)return;
  clearTimeout(cloudSaveTimer);
@@ -677,7 +677,7 @@ async function loadCloudProfile(user){
   if(Number.isFinite(d.nextId))nextId=d.nextId;
   if(Number.isFinite(d.totalPlayMs))totalPlayMs=d.totalPlayMs;
   if(Array.isArray(d.unlockedBadges))unlockedBadges=new Set(d.unlockedBadges);
-  if(d.expansion && typeof d.expansion==="object"){expansion={...expansion,...d.expansion};saveExpansion();}
+  if(d.expansion && typeof d.expansion==="object"){expansion={...expansion,...d.expansion};saveExpansion();}if(d.multiverse&&typeof d.multiverse==="object"&&window.__infcraftSetMultiverse)window.__infcraftSetMultiverse(d.multiverse);
   localStorage.setItem(SAVE_KEY,JSON.stringify({discovered:[...discovered],catalogAllUnlocked,firstDiscoveries:[...firstDiscoveries],workspaceItems,nextId,totalPlayMs,unlockedBadges:[...unlockedBadges]}));
   setAuthStatus("☁️ Cloud profile loaded.");
   renderElements();renderWorkspace();
@@ -713,12 +713,12 @@ function renderAccountHeader(){
 }
 function allRecipeElements(){const all=new Set(starter);for(const [a,b,c] of recipeRows){all.add(a);all.add(b);all.add(c);}return all;}
 function openCommandCenter(){ $("commandModal").style.display="flex"; $("signedPlayer").textContent=`Signed in as ${profile.name} · ${roleOf(profile.name)}${profile.prefix?" · "+profile.prefix:""}`; $("commandInput").focus(); }
-function commandHelp(){return `PLAYER: /inventory (/inv), /inventory clear (/ic), /profile (/prof), /leaderboard (/lb), /raritytop (/rt), /help (/h)\nOWNER: /admin add [name] (/aa), /admin remove [name] (/ar), /admin list (/al), /player info [name] (/pi), /player ban [name] (/pb), /player unban [name] (/pu), /ipban [name] (/ib), /ipunban [name] (/iub), /give [name] [element] (/g), /giveall [name] (/ga), /clear [name] (/cl), /rank set [name] [rank] (/rs), /rank remove [name] (/rr)\nTROLL: /troll open (/to), /troll remove [name] [element] (/tr), /troll clear [name] (/tc), /troll prefix [name] [text] (/tp), /troll unprefix [name] (/tup), /troll reset [name] (/treset)\nPREFIX: /prefix give [name] [text] (/pg), /prefix remove [name] (/pr), /prefix list (/pl), /prefix duration [name] [time] (/pd), /myprefix [text] (/mp), /myprefix reset (/mpr)\nSECURITY: /security lock (/sl), /security unlock (/su).\nNote: global accounts, bans, admin roles and unique names require Firebase backend setup.`;}
+function commandHelp(){return `PLAYER: /inventory (/inv), /inventory clear (/ic), /profile (/prof), /leaderboard (/lb), /raritytop (/rt), /help (/h)\nOWNER: /admin add [name] (/aa), /admin remove [name] (/ar), /admin list (/al), /player info [name] (/pi), /player ban [name] (/pb), /player unban [name] (/pu), /ipban [name] (/ib), /ipunban [name] (/iub), /give [name] [element] (/g), /giveall [name] (/ga), /clear [name] (/cl), /givepet [name] [pet-id] [mutation|all|none] [level] (/gp), /rank set [name] [rank] (/rs), /rank remove [name] (/rr)\nTROLL: /troll open (/to), /troll remove [name] [element] (/tr), /troll clear [name] (/tc), /troll prefix [name] [text] (/tp), /troll unprefix [name] (/tup), /troll reset [name] (/treset)\nPREFIX: /prefix give [name] [text] (/pg), /prefix remove [name] (/pr), /prefix list (/pl), /prefix duration [name] [time] (/pd), /myprefix [text] (/mp), /myprefix reset (/mpr)\nSECURITY: /security lock (/sl), /security unlock (/su).\nNote: global accounts, bans, admin roles and unique names require Firebase backend setup.`;}
 async function runInfCommand(raw){
  const out=$("commandOutput"); const parts=raw.trim().split(/\s+/); const cmd=(parts.shift()||"").toLowerCase(); const role=roleOf(profile.name); const isOwner=role==="OWNER",isAdmin=role==="ADMIN"; const needOwner=()=>{if(!isOwner)throw Error("OWNER permission required.");}; const needTroll=()=>{if(!isOwner&&!isAdmin)throw Error("ADMIN or OWNER permission required.");if(!trollKeyUnlocked)throw Error("Unlock Troll Panel first: /troll unlock [key].");}; const target=()=>parts.shift();
  try{
  let msg="";
- if(isAdmin&&["/give","/g","/giveall","/ga"].includes(cmd))throw Error("ADMIN accounts cannot use element-giving commands. OWNER permission required.");
+ if(isAdmin&&["/give","/g","/giveall","/ga","/givepet","/gp"].includes(cmd))throw Error("ADMIN accounts cannot use giving commands. OWNER permission required.");
  if(cmd==="/owner"&&parts[0]==="unlock"){parts.shift();if(!isOwnerName(profile.name))throw Error("Only the configured owner account can use this command.");if(parts.join(" ")!==DEMO_OWNER_KEY)throw Error("Incorrect demo owner key.");profile.ownerUnlocked=true;msg="OWNER role unlocked on this device. This demo key is visible in the HTML and is not secure for a public site.";}
  else if(["/help","/h","/owner","/oh","/adminhelp","/ah"].includes(cmd)){msg=commandHelp();}
  else if((cmd==="/inventory"&&parts[0]==="clear")||["/inventoryclear","/ic"].includes(cmd)){if(!confirm("Clear your discovered inventory? This cannot be undone."))return;discovered=new Set(starter);firstDiscoveries.clear();save();renderElements();msg="Your local inventory has been reset.";}
@@ -726,7 +726,7 @@ async function runInfCommand(raw){
  else if(["/profile","/prof"].includes(cmd)){msg=`Name: ${profile.name}\nRole: ${role}\nPrefix: ${profile.prefix||"(none)"}\nElements: ${discovered.size}`;}
  else if(["/leaderboard","/lb"].includes(cmd)){msg="Opening leaderboard.";$("leaderboardModal").style.display="flex";renderLeaderboard("discoveries");}
  else if(["/raritytop","/rt"].includes(cmd)){const limits={Transcendent:10,Infinite:7,Omniversal:5,Absolute:3,Unreal:1};msg="RARITY TOP (local preview)\n"+Object.entries(limits).map(([r,n])=>`${r}: maximum ${n} worldwide`).join("\n")+"\nWorldwide claims activate only after Firebase backend is configured.";}
- else if(["/admin","/aa","/ar","/al"].includes(cmd)||cmd==="/rank"||["/rs","/rr"].includes(cmd)||["/give","/g","/giveall","/ga","/clear","/cl","/player","/pb","/pu","/ipban","/ib","/ipunban","/iub"].includes(cmd)){
+ else if(["/admin","/aa","/ar","/al"].includes(cmd)||cmd==="/rank"||["/rs","/rr"].includes(cmd)||["/give","/g","/giveall","/ga","/givepet","/gp","/clear","/cl","/player","/pb","/pu","/ipban","/ib","/ipunban","/iub"].includes(cmd)){
   needOwner(); let sub=cmd==="/admin"||cmd==="/rank"||cmd==="/player"?parts.shift():cmd;
   if(sub==="add"||sub==="/aa"){let n=target();if(!n)throw Error("Usage: /admin add [name]");if(isOwnerName(n))throw Error("Owner cannot be added as ADMIN.");if(!firebaseUser||!firebaseReady)throw Error("Sign in to Firebase first.");const manage=firebase.functions("us-central1").httpsCallable("setAdminRole");await manage({action:"add",targetName:n});trustedAccountRole=roleOf(profile.name);msg=`${n} is now ADMIN. Their role is stored securely in Firebase.`;}
   else if(sub==="remove"||sub==="/ar"){let n=target();if(!n)throw Error("Usage: /admin remove [name]");if(!firebaseUser||!firebaseReady)throw Error("Sign in to Firebase first.");const manage=firebase.functions("us-central1").httpsCallable("setAdminRole");await manage({action:"remove",targetName:n});msg=`${n} no longer has ADMIN access.`;}
@@ -734,6 +734,31 @@ async function runInfCommand(raw){
   else if(sub==="set"||sub==="/rs"){let n=target(),r=target();if(r==="ADMIN"){profile.admins=[...new Set([...profile.admins,n])];msg=`${n} is now ADMIN.`;}else msg="Only ADMIN assignment is supported in this prototype; OWNER is reserved.";}
   else if(sub==="remove"||sub==="/rr"){let n=target();profile.admins=profile.admins.filter(x=>x!==n);msg=`Special rank removed from ${n}.`;}
   else if(sub==="/give"||sub==="/g"){let n="",element="";if(parts.length===1){n=profile.name;element=parts[0];}else{n=target();element=parts.join(" ");if(["me","self","myself"].includes(String(n).toLowerCase()))n=profile.name;}if(!n||!element)throw Error("Usage: /give [player-name] [element] OR /give [element]");if(!firebaseUser)throw Error("Sign in first. Only the authenticated OWNER account can use /give.");if(!db)throw Error("Firebase Database is unavailable.");if(!element||element.length>60||/[<>]/.test(element))throw Error("Enter a valid element name (1–60 characters).");let targetUid;if(n.toLowerCase()===String(profile.name).toLowerCase()&&isOwnerUser()){targetUid=firebaseUser.uid;}else{const nameSnap=await db.collection("usernames").doc(n.toLowerCase()).get();if(!nameSnap.exists)throw Error("Player not found. Check the exact player name.");targetUid=nameSnap.data().uid;}if(typeof targetUid!=="string"||!targetUid)throw Error("This player's account record is invalid.");const playerRef=db.collection("players").doc(targetUid);const playerSnap=await playerRef.get();if(!playerSnap.exists)throw Error("Player profile not found.");const owned=playerSnap.data().discovered||[];if(owned.some(x=>String(x).toLowerCase()===element.toLowerCase()))throw Error(n+" already has "+element+".");await playerRef.update({discovered:firebase.firestore.FieldValue.arrayUnion(element),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});if(targetUid===firebaseUser.uid){discovered.add(element);save();renderElements();}msg=`🎁 Added ${element} to ${n}’s cloud inventory!`;}
+  else if(sub==="/givepet"||sub==="/gp"){
+   const playerName=target(),petId=(target()||"").toLowerCase(),mutationArg=(target()||"none").toLowerCase(),levelArg=target()||"1";
+   if(!playerName||!petId)throw Error("Usage: /givepet [player-name] [pet-id] [mutation|all|none] [level]");
+   if(!firebaseUser||!db)throw Error("Sign in to Firebase first.");
+   const level=Math.max(1,Math.min(1000,Number.parseInt(levelArg,10)||1));
+   if(!window.__infcraftBuildAdminPet)throw Error("Pet system is not ready. Reload the game and try again.");
+   const petData=window.__infcraftBuildAdminPet(petId,mutationArg,level);
+   if(!petData)throw Error("Unknown pet or mutation. Use pet IDs: slime, fox, owl, dragon, phoenix, cosmic, infinity, slimefox, twilight, stormwing, inferno, starphoenix, omnikit. Mutations: lucky, fiery, cosmic, prismatic, all, none.");
+   const ns=await db.collection("usernames").doc(playerName.toLowerCase()).get();
+   if(!ns.exists)throw Error("Player not found. Check the exact username.");
+   const targetUid=ns.data().uid;
+   if(typeof targetUid!=="string"||!targetUid)throw Error("Player account record is invalid.");
+   const playerRef=db.collection("players").doc(targetUid),playerSnap=await playerRef.get();
+   if(!playerSnap.exists)throw Error("Player profile not found.");
+   const data=playerSnap.data(),mv=data.multiverse&&typeof data.multiverse==="object"?data.multiverse:{};
+   const owned=Array.isArray(mv.pets)?mv.pets.slice():[];
+   const existing=owned.find(p=>p.id===petData.id);
+   if(existing){existing.level=Math.min(1000,(existing.level||1)+petData.level);existing.mutations=Array.isArray(existing.mutations)?existing.mutations:[];for(const m of petData.mutations){if(!existing.mutations.some(x=>x.id===m.id))existing.mutations.push(m);}existing.mutationBonus=existing.mutations.reduce((sum,m)=>sum+(m.boost||0),0);}
+   else owned.push(petData);
+   const updatedMulti={...mv,pets:owned,equipped:mv.equipped||petData.id};
+   await playerRef.update({multiverse:updatedMulti,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+   if(targetUid===firebaseUser.uid&&window.__infcraftSetMultiverse)window.__infcraftSetMultiverse(updatedMulti);
+   const mutationLabel=petData.mutations.length?petData.mutations.map(m=>m.name).join(", "):"no mutation";
+   msg="🐾 Gave "+petData.name+" to "+playerName+" · "+mutationLabel+" · Lv."+petData.level+".";
+  }
   else if(sub==="/giveall"||sub==="/ga"){let n=target()||profile.name;if(["me","self","myself"].includes(String(n).toLowerCase()))n=profile.name;const all=[...allRecipeElements()];if(n.toLowerCase()===String(profile.name).toLowerCase()&&isOwnerUser()){for(const x of all)discovered.add(x);catalogAllUnlocked=true;save();renderElements();msg="⚡ All built-in recipe elements unlocked for your collection.";}else{const ns=await db.collection("usernames").doc(n.toLowerCase()).get();if(!ns.exists)throw Error("Player not found.");const ref=db.collection("players").doc(ns.data().uid);await ref.update({discovered:firebase.firestore.FieldValue.arrayUnion(...all),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});msg="⚡ Added all built-in recipe elements to "+n+"'s inventory.";}}
   else if(sub==="/clear"||sub==="/cl"){let n=target();if(!n)throw Error("Usage: /clear [player-name]");if(!confirm("Reset "+n+"'s discovered inventory to starter elements?"))return;if(n.toLowerCase()===String(profile.name).toLowerCase()&&isOwnerUser()){discovered=new Set(starter);firstDiscoveries.clear();catalogAllUnlocked=false;save();renderElements();msg="Your inventory was cleared.";}else{const ns=await db.collection("usernames").doc(n.toLowerCase()).get();if(!ns.exists)throw Error("Player not found.");const ref=db.collection("players").doc(ns.data().uid);await ref.update({discovered:[...starter],firstDiscoveries:[],catalogAllUnlocked:false,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});msg="Cleared "+n+"'s discovered inventory.";}}
   else if(sub==="ban"||sub==="/pb"||sub==="unban"||sub==="/pu"||sub==="/ipban"||sub==="/ib"||sub==="/ipunban"||sub==="/iub"){msg="Account/IP moderation requires secure Firebase server functions; it is not simulated locally.";}
@@ -1485,6 +1510,9 @@ const oldCombine=combine;
 combine=function(a,b){oldCombine(a,b);if(Math.random()<Math.min(.3,totalLuck()*.015)){const extra=grantRandomElement("Rare");if(extra)showToast("🍀 Lucky crafting bonus: "+extra+"!");}};
 const oldAddChestCoins=addChestCoins;
 addChestCoins=function(n){return oldAddChestCoins(Math.round(n*(1+multi.kingdom*.05+multi.prestige*.1)));};
+window.__infcraftGetMultiverse=()=>JSON.parse(JSON.stringify(multi));
+window.__infcraftSetMultiverse=data=>{multi={...multi,...data,pets:Array.isArray(data.pets)?data.pets:[]};saveMulti();renderMulti();bindMulti();};
+window.__infcraftBuildAdminPet=(petId,mutationArg,level)=>{const def=pets.find(p=>p.id===petId);if(!def)return null;let selected=[];if(mutationArg==="all")selected=mutationTypes.slice();else if(mutationArg!=="none"){const m=mutationTypes.find(x=>x.id===mutationArg||x.name.toLowerCase()===mutationArg);if(!m)return null;selected=[m];}return {id:def.id,level,mutations:selected.map(m=>({...m})),mutationBonus:selected.reduce((sum,m)=>sum+m.boost,0)};};
 window.infinityCraftLuck=luckMultiplier;
 })();
 
