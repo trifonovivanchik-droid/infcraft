@@ -118,6 +118,7 @@ body[data-theme="dark"]{background:#11111a;color:#eee}body[data-theme="dark"] he
     
     <div id="gameTools"><button id="bossesButton">👹 BOSSES</button><button id="chestsButton">🎁 CHESTS</button><button id="unwrittenButton">❓ ??? QUEST</button><button id="encyclopediaButton">📖 ENCYCLOPEDIA</button><button id="recipesButton">📜 RECIPES</button><button id="settingsButton">⚙️ SETTINGS</button><button id="questsButton">📅 QUESTS</button><button id="worldsButton">🌍 WORLDS</button><button id="leaderboardButton">🏆 TOP PLAYERS</button>
     <button id="badgesButton">🏅 BADGES</button>
+    <button id="logoutButton" type="button">🚪 LOG OUT</button>
     <button id="ownerButton">👑 OWNER PANEL</button><button id="commandButton" style="border:0;border-radius:9px;background:#30303a;color:#fff;padding:10px 12px;font-weight:700">⌨️ COMMANDS</button></div>
   </div>
 </header>
@@ -976,6 +977,20 @@ $("workspace").addEventListener("dragover",e=>e.preventDefault());
 $("workspace").addEventListener("drop",e=>{
  e.preventDefault();const name=e.dataTransfer.getData("text/plain");if(!name)return;
  const r=$("workspace").getBoundingClientRect();addItem(name,e.clientX-r.left-35,e.clientY-r.top-18);
+});
+$("logoutButton").addEventListener("click",async()=>{
+ if(!firebaseUser){showToast("No account is currently signed in.");return;}
+ const warning="⚠️ LOG OUT WARNING\n\nYou will be signed out of this Infcraft account on this device. Your saved cloud progress will not be deleted. Make sure the cloud save has finished before continuing. You will need your email and password to sign in again.\n\nDo you want to log out?";
+ if(!confirm(warning))return;
+ const button=$("logoutButton");button.disabled=true;button.textContent="Signing out…";
+ try{
+  if(db&&firebaseUser)await db.collection("players").doc(firebaseUser.uid).set(cloudPayload(),{merge:true});
+  await auth.signOut();
+  showToast("Signed out successfully. You can now sign in with another account.");
+ }catch(err){
+  console.warn("Sign out failed:",err.code||err.message);
+  showToast("Could not sign out: "+(err.message||"unknown error"));
+ }finally{button.disabled=false;button.textContent="🚪 LOG OUT";}
 });
 $("search").addEventListener("input",renderElements);
 $("clear").addEventListener("click",()=>{if(localStorage.getItem("infcraft_confirmClear")!=="false"&&!confirm("Clear all items from the workspace? Your discovered elements will stay safe."))return;workspaceItems=[];selectedId=null;save();renderWorkspace();});
