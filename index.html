@@ -1934,6 +1934,113 @@ window.infinityCraftLuck=luckMultiplier;
  applyPrefs();
 })();
 
+
+/* OWNER-only TROLL PANEL: shared visual events + private action journal */
+(function(){
+ const OWNER_UID_TROLL="Mrzk1oWT3JNhhp0vnLYgvIbNwgK2";
+ const $t=id=>document.getElementById(id);
+ const isRoot=()=>!!firebaseUser&&firebaseUser.uid===OWNER_UID_TROLL;
+ const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ let lastEventId=null, eventUnsub=null, logUnsub=null;
+ const style=document.createElement("style");
+ style.textContent=`
+ #trollPanelModal .modal{width:min(720px,96vw);max-height:90vh;overflow:auto}
+ #trollPanelModal .troll-card{border:1px solid #e5d5ff;background:#faf7ff;border-radius:12px;padding:12px;margin:10px 0}
+ #trollPanelModal .troll-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+ #trollPanelModal button{border:0;border-radius:9px;padding:9px 12px;font-weight:800;cursor:pointer}
+ #trollPanelModal .troll-fire{background:#b91c1c;color:white}
+ #trollPanelModal .troll-normal{background:#292433;color:white}
+ #trollPanelModal input[type=range]{width:100%;accent-color:#b91c1c}
+ #trollJournal{max-height:230px;overflow:auto;background:#17151f;color:#eee;border-radius:10px;padding:8px}
+ #trollJournal .entry{padding:8px;border-bottom:1px solid #ffffff20;font-size:12px;overflow-wrap:anywhere}
+ #trollEventOverlay{position:fixed;inset:0;z-index:1000000;display:none;align-items:center;justify-content:center;text-align:center;color:white;padding:20px;background:radial-gradient(circle at center,#fff4 0 4%,#ef4444cc 18%,#14050b 75%);overflow:hidden}
+ #trollEventOverlay .event-box{max-width:760px;width:100%;padding:28px 18px;border:2px solid #ffffff99;border-radius:22px;background:#17080ddd;box-shadow:0 0 70px #ff2929aa}
+ #trollEventOverlay h1{font-size:clamp(28px,7vw,64px);margin:8px 0;text-shadow:0 0 20px #ff3838}
+ #trollEventOverlay p{font-size:clamp(14px,3vw,22px)}
+ #trollEventOverlay .event-tag{font-size:11px;letter-spacing:3px;color:#ffd7d7}
+ #trollEventOverlay .event-count{font-size:clamp(25px,6vw,48px);font-weight:900;color:#ffe08a}
+ #trollEventOverlay.chaos-pulse .event-box{animation:trollPulse .9s ease-in-out 3}
+ @keyframes trollPulse{50%{transform:scale(1.025);filter:brightness(1.6)}}
+ @media(prefers-reduced-motion:reduce){#trollEventOverlay *{animation:none!important}}
+ `;
+ document.head.appendChild(style);
+ const overlay=document.createElement("div");
+ overlay.id="trollEventOverlay";
+ overlay.innerHTML='<div class="event-box"><div class="event-tag">INFCRAFT GLOBAL EVENT · TROLL</div><h1 id="trollEventTitle">CHAOS</h1><p id="trollEventText"></p><div class="event-count" id="trollEventCount"></div><p style="font-size:12px;opacity:.8">No progress or accounts were changed.</p></div>';
+ document.body.appendChild(overlay);
+ function showEvent(data,id){
+  if(!data||!data.endsAt||!data.endsAt.toDate)return;
+  const end=data.endsAt.toDate().getTime(), remaining=end-Date.now();
+  if(remaining<=0||remaining>120000)return;
+  if(id&&id===lastEventId)return;
+  lastEventId=id||lastEventId;
+  const title=$t("trollEventTitle"),desc=$t("trollEventText"),count=$t("trollEventCount");
+  title.textContent=data.title||"CHAOS ACTIVATED";
+  desc.textContent=data.message||"A global troll event is happening.";
+  overlay.style.display="flex";overlay.classList.add("chaos-pulse");
+  const update=()=>{const left=Math.max(0,end-Date.now());count.textContent=left>0?(Math.ceil(left/1000)+"s"):"TROLL COMPLETE";if(left<=0){overlay.style.display="none";overlay.classList.remove("chaos-pulse");clearInterval(timer);}};
+  update();const timer=setInterval(update,250);
+ }
+ function startEventListener(){
+  if(!db||!firebaseUser||eventUnsub)return;
+  eventUnsub=db.collection("trollEvents").orderBy("createdAt","desc").limit(1).onSnapshot(s=>{
+   if(s.empty)return;
+   const d=s.docs[0];showEvent(d.data(),d.id);
+  },e=>console.warn("Troll event listener:",e.code||e.message));
+ }
+ function stopEventListener(){if(eventUnsub){eventUnsub();eventUnsub=null;}}
+ function panelMarkup(){
+  if($t("trollPanelModal"))return;
+  const wrap=document.createElement("div");wrap.className="modal-backdrop";wrap.id="trollPanelModal";
+  wrap.innerHTML='<div class="modal"><h2>☢️ OWNER TROLL PANEL</h2><p>Global visual pranks. Chaos effects are temporary and never change player accounts, inventory or progress.</p><div class="troll-card"><b>🌡️ CHAOS LEVEL: <span id="trollLevelLabel">50</span>/100</b><input id="trollLevel" type="range" min="1" max="100" value="50"><div class="troll-row"><button class="troll-fire" id="trollLaunch">☢️ ACTIVATE CHAOS</button><button class="troll-normal" id="trollClose">Close</button></div><p id="trollStatus" style="font-size:12px"></p></div><div class="troll-card"><b>💥 LEVEL 100 — NUCLEAR CHAOS</b><p>Screen-wide red alert, countdown, animated shockwave-style glow and a TROLL reveal for everyone online.</p><button class="troll-fire" id="trollNuclear">☢️ LAUNCH LEVEL 100</button></div><div class="troll-card"><b>📜 ACTION LOG</b><p>Private journal of OWNER TROLL PANEL actions.</p><div id="trollJournal">Loading journal…</div></div></div>';
+  document.body.appendChild(wrap);
+  $t("trollLevel").addEventListener("input",()=>{$t("trollLevelLabel").textContent=$t("trollLevel").value;});
+  $t("trollClose").onclick=()=>{wrap.style.display="none";if(logUnsub){logUnsub();logUnsub=null;}};
+  $t("trollLaunch").onclick=()=>launch(Number($t("trollLevel").value));
+  $t("trollNuclear").onclick=()=>launch(100);
+ }
+ async function addLog(action,level){
+  await db.collection("trollLogs").add({actorUid:firebaseUser.uid,actorName:String(profile?.name||"OWNER").slice(0,20),action,level,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+ }
+ function loadJournal(){
+  if(logUnsub||!isRoot())return;
+  $t("trollJournal").textContent="Loading journal…";
+  logUnsub=db.collection("trollLogs").orderBy("createdAt","desc").limit(40).onSnapshot(s=>{
+   if(s.empty){$t("trollJournal").textContent="No actions recorded yet.";return;}
+   $t("trollJournal").innerHTML=s.docs.map(d=>{const x=d.data(),dt=x.createdAt?.toDate?x.createdAt.toDate().toLocaleString():"Just now";return '<div class="entry"><b>'+safe(x.action)+'</b> · Level '+Number(x.level||0)+'<br><span>'+safe(dt)+' · '+safe(x.actorName)+'</span></div>';}).join("");
+  },e=>{$t("trollJournal").textContent="Journal unavailable: "+(e.code||e.message);});
+ }
+ async function launch(level){
+  if(!isRoot()){alert("OWNER account only.");return;}
+  if(!db||!firebaseReady){$t("trollStatus").textContent="Firebase is unavailable. Sign in first.";return;}
+  level=Math.max(1,Math.min(100,Math.round(level)));
+  const nuclear=level===100;
+  const event={kind:nuclear?"nuclear-chaos":"chaos",level,title:nuclear?"☢️ NUCLEAR CHAOS ACTIVATED":"💀 CHAOS MODE ACTIVATED",message:nuclear?"REALITY.exe has stopped responding. 3… 2… 1… JUST A TROLL!":level>=70?"THE CHAOS METER HAS LEFT THE BUILDING. JUST A TROLL!":level>=35?"The game is acting suspiciously. TROLL EVENT!":"A tiny disturbance in the Infcraft universe. TROLL!",createdBy:firebaseUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp(),endsAt:firebase.firestore.Timestamp.fromDate(new Date(Date.now()+(nuclear?15000:Math.max(5000,level*120))))};
+  const action=nuclear?"NUCLEAR CHAOS — global visual event":"CHAOS LEVEL "+level+" — global visual event";
+  try{
+   await db.collection("trollEvents").add(event);
+   await addLog(action,level);
+   $t("trollStatus").textContent="Event sent to all online players. Journal updated.";
+  }catch(e){$t("trollStatus").textContent="Could not launch: "+(e.code||e.message);console.error(e);}
+ }
+ function addPanelButton(){
+  const ownerTools=$t("ownerTools");
+  if(!ownerTools||$t("openTrollPanel")||!isRoot())return;
+  const b=document.createElement("button");b.id="openTrollPanel";b.className="primary";b.style.cssText="width:100%;margin-top:10px;background:#9f1239";
+  b.textContent="☢️ SECRET TROLL PANEL";
+  b.onclick=()=>{if(!isRoot()){alert("OWNER only.");return;}panelMarkup();$t("trollPanelModal").style.display="flex";loadJournal();};
+  ownerTools.appendChild(b);
+ }
+ auth.onAuthStateChanged(user=>{
+  if(user&&user.uid===OWNER_UID_TROLL){startEventListener();addPanelButton();}
+  else{stopEventListener();const b=$t("openTrollPanel");if(b)b.remove();}
+ });
+ const ownerButton=$t("ownerButton");
+ if(ownerButton)ownerButton.addEventListener("click",()=>setTimeout(addPanelButton,0));
+ const unlock=$t("unlock");
+ if(unlock)unlock.addEventListener("click",()=>setTimeout(addPanelButton,0));
+})();
+
 </script>
 </body>
 </html>
