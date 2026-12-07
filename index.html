@@ -1169,7 +1169,7 @@ $("savePlayerName").addEventListener("click",async()=>{
 auth.onAuthStateChanged(async user=>{
   try{if(await checkGameBan(user)){cloudReady=false;return;}}catch(err){console.warn("Ban check failed:",err.code||err.message);setAuthStatus("⚠️ Could not verify ban status. Retry.");return;}
  firebaseUser=user;
- if(!user){cloudReady=false;setAuthStatus("☁️ Not signed in — progress is saved on this device.");if(!profile.name){$("nameModal").style.display="flex";}return;}
+ if(!user){cloudReady=false;setAuthMode("login");$("nameModal").style.display="flex";setAuthStatus("☁️ Signed out. Log in to an account or switch to Create a new account. Your saved progress has not been deleted.");return;}
  setAuthStatus("☁️ Connecting to cloud…");
  const cloudFallback=setTimeout(()=>{if(firebaseUser&&firebaseUser.uid===user.uid&&!cloudReady)setAuthStatus("⚠️ Cloud is taking too long. Your local progress is safe; check your connection and Firebase settings.");},12000);
  try{await Promise.race([refreshAccountRole(user),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Role check timed out")),7000))]);}catch(err){console.warn("Account role check skipped:",err.code||err.message);}
