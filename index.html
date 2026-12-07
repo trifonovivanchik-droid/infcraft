@@ -1969,6 +1969,8 @@ window.infinityCraftLuck=luckMultiplier;
  #trollPanelModal #trollJournal .entry b,
  #trollPanelModal #trollJournal .entry span{color:#ffffff !important;}
  #trollPanelModal input{color:#ffffff !important;}
+ #trollPanelModal .troll-pranks small{color:#ddd!important}
+ #trollPanelModal .troll-prank{background:#292433!important;color:#fff!important;border:1px solid #555!important}
 
 /* OWNER-only TROLL PANEL: shared visual events + private action journal */
 (function(){
@@ -1995,6 +1997,14 @@ window.infinityCraftLuck=luckMultiplier;
  #trollEventOverlay .event-tag{font-size:11px;letter-spacing:3px;color:#ffd7d7}
  #trollEventOverlay .event-count{font-size:clamp(25px,6vw,48px);font-weight:900;color:#ffe08a}
  #trollEventOverlay.chaos-pulse .event-box{animation:trollPulse .9s ease-in-out 3}
+ #trollPanelModal .troll-pranks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #trollPanelModal .troll-prank{min-height:42px;text-align:left}
+ #trollPanelModal .troll-pranks small{color:#ddd;grid-column:span 1;font-size:11px}
+ body.troll-potato{filter:sepia(.65) saturate(1.5)!important}
+ body.troll-reverse{filter:invert(1) hue-rotate(180deg)!important}
+ body.troll-cursed{filter:hue-rotate(135deg) contrast(1.15)!important}
+ @keyframes trollFloat{from{transform:translateY(-8px) rotate(-4deg)}to{transform:translateY(12px) rotate(5deg)}}
+ @media(max-width:520px){#trollPanelModal .troll-pranks{grid-template-columns:1fr}}
  @keyframes trollPulse{50%{transform:scale(1.025);filter:brightness(1.6)}}
  @media(prefers-reduced-motion:reduce){#trollEventOverlay *{animation:none!important}}
  `;
@@ -2009,11 +2019,38 @@ window.infinityCraftLuck=luckMultiplier;
   if(remaining<=0||remaining>120000)return;
   if(id&&id===lastEventId)return;
   lastEventId=id||lastEventId;
+  const effect=data.effect||"nuclear";
   const title=$t("trollEventTitle"),desc=$t("trollEventText"),count=$t("trollEventCount");
-  title.textContent=data.title||"CHAOS ACTIVATED";
-  desc.textContent=data.message||"A global troll event is happening.";
+  const messages={
+   "fake-ban":["🚫 ACCOUNT SUSPENDED?!","This is a FAKE BAN screen. No account action happened. JUST A TROLL!"],
+   loading:["⏳ LOADING INFCraft…","Please wait… definitely not forever. JUST A TROLL!"],
+   noob:["🟩 NOOB MODE ACTIVATED","Everyone has been temporarily promoted to NOOB. It is only a visual joke!"],
+   potato:["🥔 POTATO MODE","The universe has become 100% potato. JUST A TROLL!"],
+   npc:["🤖 NPC TAKEOVER","Greetings, player. Have you tried combining… absolutely everything?"],
+   admin:["⚠️ SYSTEM NOTICE","FAKE ADMIN ALERT: The fun police have arrived. JUST A TROLL!"],
+   chat:["💬 CHAT EXPLOSION","The chat bubbles are out of control. Visual effect only!"],
+   reverse:["🙃 REVERSE DAY","Reality has been turned upside down. JUST A TROLL!"],
+   cursed:["👁️ CURSED ELEMENTS","The elements are acting strange… temporarily!"],
+   nuclear:["☢️ NUCLEAR CHAOS ACTIVATED","REALITY.exe has stopped responding. 3… 2… 1… JUST A TROLL!"],
+   chaos:["💀 CHAOS MODE ACTIVATED",data.message||"A tiny disturbance in the Infcraft universe. TROLL!"]
+  };
+  const pair=messages[effect]||messages.chaos;
+  title.textContent=pair[0];desc.textContent=pair[1];
   overlay.style.display="flex";overlay.classList.add("chaos-pulse");
-  const update=()=>{const left=Math.max(0,end-Date.now());count.textContent=left>0?(Math.ceil(left/1000)+"s"):"TROLL COMPLETE";if(left<=0){overlay.style.display="none";overlay.classList.remove("chaos-pulse");clearInterval(timer);}};
+  overlay.style.background=effect==="fake-ban"?"radial-gradient(circle,#7f1d1d,#090909)":effect==="potato"?"radial-gradient(circle,#a16207,#1c1917)":effect==="reverse"?"radial-gradient(circle,#7c3aed,#111827)":effect==="nuclear"?"radial-gradient(circle at center,#fff4 0 4%,#ef4444cc 18%,#14050b 75%)":"radial-gradient(circle,#334155,#080808)";
+  document.body.classList.remove("troll-potato","troll-reverse","troll-cursed");
+  if(effect==="potato")document.body.classList.add("troll-potato");
+  if(effect==="reverse")document.body.classList.add("troll-reverse");
+  if(effect==="cursed")document.body.classList.add("troll-cursed");
+  if(effect==="chat"){
+   const bubbles=["LOL 😂","WHAT?!","INFCraft.exe","NO WAY 💀","TROLL ALERT"];
+   const layer=document.createElement("div");layer.id="trollBubbles";layer.style.cssText="position:fixed;inset:0;z-index:999999;pointer-events:none;overflow:hidden";
+   bubbles.concat(bubbles).forEach((v,i)=>{const x=document.createElement("div");x.textContent=v;x.style.cssText="position:absolute;left:"+(5+(i*17)%88)+"%;top:"+(8+(i*23)%78)+"%;padding:10px 14px;border-radius:18px;background:#111;color:white;font-weight:900;box-shadow:0 4px 20px #0008;animation:trollFloat 2s ease-in-out infinite alternate";layer.appendChild(x);});
+   document.getElementById("trollBubbles")?.remove();document.body.appendChild(layer);
+  }
+  if(effect==="loading")desc.textContent="Connecting to the universe… 99.9%… just kidding!";
+  if(effect==="fake-ban")desc.textContent="FAKE NOTICE — You are NOT banned. This is a harmless prank.";
+  const update=()=>{const left=Math.max(0,end-Date.now());count.textContent=left>0?(Math.ceil(left/1000)+"s"):"JUST A TROLL!";if(left<=0){overlay.style.display="none";overlay.classList.remove("chaos-pulse");document.body.classList.remove("troll-potato","troll-reverse","troll-cursed");document.getElementById("trollBubbles")?.remove();clearInterval(timer);}};
   update();const timer=setInterval(update,250);
  }
  function startEventListener(){
@@ -2027,12 +2064,24 @@ window.infinityCraftLuck=luckMultiplier;
  function panelMarkup(){
   if($t("trollPanelModal"))return;
   const wrap=document.createElement("div");wrap.className="modal-backdrop";wrap.id="trollPanelModal";
-  wrap.innerHTML='<div class="modal"><h2>☢️ OWNER TROLL PANEL</h2><p>Global visual pranks. Chaos effects are temporary and never change player accounts, inventory or progress.</p><div class="troll-card"><b>🌡️ CHAOS LEVEL: <span id="trollLevelLabel">50</span>/100</b><input id="trollLevel" type="range" min="1" max="100" value="50"><div class="troll-row"><button class="troll-fire" id="trollLaunch">☢️ ACTIVATE CHAOS</button><button class="troll-normal" id="trollClose">Close</button></div><p id="trollStatus" style="font-size:12px"></p></div><div class="troll-card"><b>💥 LEVEL 100 — NUCLEAR CHAOS</b><p>Screen-wide red alert, countdown, animated shockwave-style glow and a TROLL reveal for everyone online.</p><button class="troll-fire" id="trollNuclear">☢️ LAUNCH LEVEL 100</button></div><div class="troll-card"><b>📜 ACTION LOG</b><p>Private journal of OWNER TROLL PANEL actions.</p><div id="trollJournal">Loading journal…</div></div></div>';
+  const pranks=[
+   ["fake-ban","🚫 Fake Ban Screen","A dramatic fake ban notice, then a clear JUST A TROLL reveal.",35],
+   ["loading","⏳ Infinite Loading","A fake loading screen that ends with a prank reveal.",25],
+   ["noob","🟩 Noob Mode","Temporary NOOB takeover banner for everyone.",20],
+   ["potato","🥔 Potato Mode","Temporary potato-themed screen filter and banner.",30],
+   ["npc","🤖 NPC Takeover","A silly NPC announcement takes over the screen.",25],
+   ["admin","⚠️ Fake Admin Alert","A clearly-labelled fake admin warning.",20],
+   ["chat","💬 Chat Explosion","A burst of silly floating chat bubbles (visual only).",20],
+   ["reverse","🙃 Reverse Day","Temporarily flips the page colours for a goofy effect.",20],
+   ["cursed","👁️ Cursed Elements","A temporary cursed overlay over the game.",25]
+  ];
+  wrap.innerHTML='<div class="modal"><h2>☢️ OWNER TROLL PANEL</h2><p>All effects are temporary visual jokes. They do not ban, rename, message, or change anyone\'s account, inventory, or progress.</p><div class="troll-card"><b>💥 NUCLEAR CHAOS — LEVEL 100</b><p>Global red alert, dramatic countdown and a clear TROLL reveal.</p><button class="troll-fire" id="trollNuclear">☢️ LAUNCH NUCLEAR CHAOS</button></div><div class="troll-card"><b>🎭 PRANK COLLECTION</b><div class="troll-pranks">'+pranks.map(p=>'<button class="troll-normal troll-prank" data-effect="'+p[0]+'">'+p[1]+'</button><small>'+p[2]+'</small>').join("")+'</div></div><div class="troll-card"><b>🌡️ CUSTOM CHAOS LEVEL: <span id="trollLevelLabel">50</span>/100</b><input id="trollLevel" type="range" min="1" max="99" value="50"><div class="troll-row"><button class="troll-fire" id="trollLaunch">💀 RANDOM CHAOS</button><button class="troll-normal" id="trollClose">Close</button></div><p id="trollStatus" style="font-size:12px"></p></div><div class="troll-card"><b>📜 ACTION LOG</b><p>Private journal of OWNER TROLL PANEL actions.</p><div id="trollJournal">Loading journal…</div></div></div>';
   document.body.appendChild(wrap);
   $t("trollLevel").addEventListener("input",()=>{$t("trollLevelLabel").textContent=$t("trollLevel").value;});
   $t("trollClose").onclick=()=>{wrap.style.display="none";if(logUnsub){logUnsub();logUnsub=null;}};
-  $t("trollLaunch").onclick=()=>launch(Number($t("trollLevel").value));
-  $t("trollNuclear").onclick=()=>launch(100);
+  $t("trollLaunch").onclick=()=>launch(Number($t("trollLevel").value),"chaos");
+  $t("trollNuclear").onclick=()=>launch(100,"nuclear");
+  wrap.querySelectorAll("[data-effect]").forEach(b=>b.onclick=()=>launch(b.dataset.effect==="fake-ban"?45:b.dataset.effect==="loading"?30:25,b.dataset.effect));
  }
  async function addLog(action,level){
   await db.collection("trollLogs").add({actorUid:firebaseUser.uid,actorName:String(profile?.name||"OWNER").slice(0,20),action,level,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
@@ -2045,13 +2094,17 @@ window.infinityCraftLuck=luckMultiplier;
    $t("trollJournal").innerHTML=s.docs.map(d=>{const x=d.data(),dt=x.createdAt?.toDate?x.createdAt.toDate().toLocaleString():"Just now";return '<div class="entry"><b>'+safe(x.action)+'</b> · Level '+Number(x.level||0)+'<br><span>'+safe(dt)+' · '+safe(x.actorName)+'</span></div>';}).join("");
   },e=>{$t("trollJournal").textContent="Journal unavailable: "+(e.code||e.message);});
  }
- async function launch(level){
+ async function launch(level,effect){
   if(!isRoot()){alert("OWNER account only.");return;}
   if(!db||!firebaseReady){$t("trollStatus").textContent="Firebase is unavailable. Sign in first.";return;}
   level=Math.max(1,Math.min(100,Math.round(level)));
-  const nuclear=level===100;
-  const event={kind:nuclear?"nuclear-chaos":"chaos",level,title:nuclear?"☢️ NUCLEAR CHAOS ACTIVATED":"💀 CHAOS MODE ACTIVATED",message:nuclear?"REALITY.exe has stopped responding. 3… 2… 1… JUST A TROLL!":level>=70?"THE CHAOS METER HAS LEFT THE BUILDING. JUST A TROLL!":level>=35?"The game is acting suspiciously. TROLL EVENT!":"A tiny disturbance in the Infcraft universe. TROLL!",createdBy:firebaseUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp(),endsAt:firebase.firestore.Timestamp.fromDate(new Date(Date.now()+(nuclear?15000:Math.max(5000,level*120))))};
-  const action=nuclear?"NUCLEAR CHAOS — global visual event":"CHAOS LEVEL "+level+" — global visual event";
+  effect=effect||(level===100?"nuclear":"chaos");
+  const nuclear=effect==="nuclear";
+  const durations={"fake-ban":9000,loading:9000,noob:12000,potato:12000,npc:10000,admin:9000,chat:10000,reverse:10000,cursed:12000,nuclear:15000,chaos:Math.max(5000,level*120)};
+  const titles={"fake-ban":"🚫 FAKE BAN","loading":"⏳ INFINITE LOADING","noob":"🟩 NOOB MODE","potato":"🥔 POTATO MODE",npc:"🤖 NPC TAKEOVER",admin:"⚠️ FAKE ADMIN ALERT",chat:"💬 CHAT EXPLOSION",reverse:"🙃 REVERSE DAY",cursed:"👁️ CURSED ELEMENTS",nuclear:"☢️ NUCLEAR CHAOS ACTIVATED",chaos:"💀 CHAOS MODE ACTIVATED"};
+  const messages={"fake-ban":"FAKE NOTICE — no account action happened.",loading:"Loading… 99.9%… JUST A TROLL!",noob:"Everyone is temporarily a NOOB. Visual joke only!",potato:"Potato universe activated!",npc:"The NPCs have taken over the announcement system!",admin:"FAKE ADMIN ALERT — this is only a prank.",chat:"A harmless explosion of silly chat bubbles!",reverse:"Colours reversed temporarily!",cursed:"The elements are cursed… only visually!",nuclear:"REALITY.exe has stopped responding. 3… 2… 1… JUST A TROLL!",chaos:"The chaos meter has left the building. JUST A TROLL!"};
+  const event={kind:nuclear?"nuclear-chaos":"chaos",effect,level,title:titles[effect]||titles.chaos,message:messages[effect]||messages.chaos,createdBy:firebaseUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp(),endsAt:firebase.firestore.Timestamp.fromDate(new Date(Date.now()+(durations[effect]||10000)))};
+  const action=(titles[effect]||"CHAOS")+" — global visual event";
   try{
    await db.collection("trollEvents").add(event);
    await addLog(action,level);
