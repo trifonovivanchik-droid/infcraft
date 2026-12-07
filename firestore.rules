@@ -238,11 +238,7 @@ service cloud.firestore {
       allow get: if activeUser();
       allow list: if false;
       allow create: if activeUser()
-        && inviteCode.matches('^[A-Z2-9]{9}
-      allow read, write: if false;
-    }
-  }
-})
+        && inviteCode.matches('^[A-Z2-9]{9}$')
         && request.resource.data.keys().hasOnly(['serverId','createdBy','createdAt'])
         && request.resource.data.serverId is string
         && request.resource.data.createdBy == request.auth.uid
