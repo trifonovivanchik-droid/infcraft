@@ -2051,11 +2051,15 @@ window.infinityCraftLuck=luckMultiplier;
   ];
   wrap.innerHTML='<div class="modal"><h2>☢️ OWNER TROLL PANEL</h2><p>All effects are temporary visual jokes. They do not ban, rename, message, or change anyone\'s account, inventory, or progress.</p><div class="troll-card"><b>💥 NUCLEAR CHAOS — LEVEL 100</b><p>Global red alert, dramatic countdown and a clear TROLL reveal.</p><button class="troll-fire" id="trollNuclear">☢️ LAUNCH NUCLEAR CHAOS</button></div><div class="troll-card"><b>🎭 PRANK COLLECTION</b><div class="troll-pranks">'+pranks.map(p=>'<button class="troll-normal troll-prank" data-effect="'+p[0]+'">'+p[1]+'</button><small>'+p[2]+'</small>').join("")+'</div></div><div class="troll-card"><b>🌡️ CUSTOM CHAOS LEVEL: <span id="trollLevelLabel">50</span>/100</b><input id="trollLevel" type="range" min="1" max="99" value="50"><div class="troll-row"><button class="troll-fire" id="trollLaunch">💀 RANDOM CHAOS</button><button class="troll-normal" id="trollClose">Close</button></div><p id="trollStatus" style="font-size:12px"></p></div><div class="troll-card"><b>📜 ACTION LOG</b><p>Private journal of OWNER TROLL PANEL actions.</p><div id="trollJournal">Loading journal…</div></div></div>';
   document.body.appendChild(wrap);
+  // Use delegated clicks so dynamically-created controls always receive their actions.
+  wrap.addEventListener("click",e=>{
+   const b=e.target.closest("button");if(!b||!wrap.contains(b))return;
+   if(b.id==="trollClose"){wrap.style.display="none";if(logUnsub){logUnsub();logUnsub=null;}return;}
+   if(b.id==="trollLaunch"){launch(Number($t("trollLevel").value),"chaos");return;}
+   if(b.id==="trollNuclear"){launch(100,"nuclear");return;}
+   if(b.dataset.effect){launch(b.dataset.effect==="fake-ban"?45:b.dataset.effect==="loading"?30:25,b.dataset.effect);}
+  });
   $t("trollLevel").addEventListener("input",()=>{$t("trollLevelLabel").textContent=$t("trollLevel").value;});
-  $t("trollClose").onclick=()=>{wrap.style.display="none";if(logUnsub){logUnsub();logUnsub=null;}};
-  $t("trollLaunch").onclick=()=>launch(Number($t("trollLevel").value),"chaos");
-  $t("trollNuclear").onclick=()=>launch(100,"nuclear");
-  wrap.querySelectorAll("[data-effect]").forEach(b=>b.onclick=()=>launch(b.dataset.effect==="fake-ban"?45:b.dataset.effect==="loading"?30:25,b.dataset.effect));
  }
  async function addLog(action,level){
   await db.collection("trollLogs").add({actorUid:firebaseUser.uid,actorName:String(profile?.name||"OWNER").slice(0,20),action,level,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
@@ -2079,11 +2083,19 @@ window.infinityCraftLuck=luckMultiplier;
   const messages={"fake-ban":"FAKE NOTICE — no account action happened.",loading:"Loading… 99.9%… JUST A TROLL!",noob:"Everyone is temporarily a NOOB. Visual joke only!",potato:"Potato universe activated!",npc:"The NPCs have taken over the announcement system!",admin:"FAKE ADMIN ALERT — this is only a prank.",chat:"A harmless explosion of silly chat bubbles!",reverse:"Colours reversed temporarily!",cursed:"The elements are cursed… only visually!",nuclear:"REALITY.exe has stopped responding. 3… 2… 1… JUST A TROLL!",chaos:"The chaos meter has left the building. JUST A TROLL!"};
   const event={kind:nuclear?"nuclear-chaos":"chaos",effect,level,title:titles[effect]||titles.chaos,message:messages[effect]||messages.chaos,createdBy:firebaseUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp(),endsAt:firebase.firestore.Timestamp.fromDate(new Date(Date.now()+(durations[effect]||10000)))};
   const action=(titles[effect]||"CHAOS")+" — global visual event";
+  const status=$t("trollStatus");
+  if(status)status.textContent="Sending event…";
   try{
-   await db.collection("trollEvents").add(event);
-   await addLog(action,level);
-   $t("trollStatus").textContent="Event sent to all online players. Journal updated.";
-  }catch(e){$t("trollStatus").textContent="Could not launch: "+(e.code||e.message);console.error(e);}
+   const doc=await db.collection("trollEvents").add(event);
+   // Show the event immediately on the OWNER screen as well as broadcasting it.
+   showEvent(event,doc.id);
+   if(status)status.textContent="Event launched! It should also appear for other online players.";
+   try{await addLog(action,level);if(status)status.textContent="Event launched! Journal updated.";}
+   catch(logError){console.error("Troll journal write failed:",logError);if(status)status.textContent="Event launched, but journal write failed: "+(logError.code||logError.message);}
+  }catch(e){
+   if(status)status.textContent="Could not send event: "+(e.code||e.message);
+   console.error("Troll event send failed:",e);
+  }
  }
  function addPanelButton(){
   const ownerTools=$t("ownerTools");
