@@ -1832,7 +1832,7 @@ window.infinityCraftLuck=luckMultiplier;
    if(data.visibility==="private"&&!viaInvite&&data.ownerUid!==uid()){
     const member=await ref.collection("members").doc(uid()).get();if(!member.exists)throw new Error("This is a private server. Use its invite code.");
    }
-   const memberData={uid:uid(),name:userName(),joinedAt:stamp()};if(viaInvite&&inviteCode)memberData.inviteCode=inviteCode;await ref.collection("members").doc(uid()).set(memberData,{merge:true});
+   const memberRef=ref.collection("members").doc(uid());const memberSnap=await memberRef.get();if(!memberSnap.exists){const memberData={uid:uid(),name:userName(),joinedAt:stamp()};if(viaInvite&&inviteCode)memberData.inviteCode=inviteCode;await memberRef.set(memberData);}
    activeServer={id:serverId,...data};
    el("serverChatTitle").textContent="🖥️ "+data.name;
    el("serverMessageInput").disabled=false;el("sendServerMessage").disabled=false;
