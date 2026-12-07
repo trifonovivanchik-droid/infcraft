@@ -100,10 +100,18 @@ service cloud.firestore {
       allow create, update, delete: if isGameOwner() && uid != "Mrzk1oWT3JNhhp0vnLYgvIbNwgK2";
     }
 
-    // Privileged roles and moderation records are server-managed only.
+    // Only the authenticated game OWNER can assign or remove ADMIN roles.
+    // Clients can read their own role, but cannot promote themselves or other players.
     match /users/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
-      allow write: if false;
+      allow create, update: if isGameOwner()
+        && uid != "Mrzk1oWT3JNhhp0vnLYgvIbNwgK2"
+        && request.resource.data.keys().hasOnly(['role', 'name', 'updatedAt'])
+        && request.resource.data.role == "ADMIN"
+        && validPlayerName(request.resource.data.name)
+        && request.resource.data.updatedAt is timestamp;
+      allow delete: if isGameOwner()
+        && uid != "Mrzk1oWT3JNhhp0vnLYgvIbNwgK2";
     }
 
     match /{document=**} {
