@@ -121,7 +121,7 @@ service cloud.firestore {
 
     // Only the original OWNER can assign or remove ADMIN and additional OWNER roles.
     match /users/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isRootOwner());
+      allow read: if signedIn() && (request.auth.uid == uid || isRootOwner() || isGameAdmin());
       allow create, update: if uid != "Mrzk1oWT3JNhhp0vnLYgvIbNwgK2"
         && request.resource.data.keys().hasOnly(['role', 'name', 'updatedAt'])
         && validPlayerName(request.resource.data.name)
