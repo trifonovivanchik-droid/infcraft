@@ -122,7 +122,7 @@ service cloud.firestore {
         && request.resource.data.createdAt is timestamp
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.reasonCode is int
-        && request.resource.data.reasonCode >= 1 && request.resource.data.reasonCode <= 8
+        && request.resource.data.reasonCode >= 1 && request.resource.data.reasonCode <= 7
         && request.resource.data.reasonTitle is string && request.resource.data.reasonTitle.size() <= 80
         && request.resource.data.reasonText is string && request.resource.data.reasonText.size() <= 300
         && request.resource.data.duration is string && request.resource.data.duration.size() <= 30
