@@ -106,6 +106,38 @@ body[data-theme="dark"]{background:#11111a;color:#eee}body[data-theme="dark"] he
   color:#111 !important;
   border-color:#dedede !important;
 }
+
+/* Global chat and player servers */
+#chatButton{background:#176b87!important}
+#chatModal .modal{width:min(850px,97vw);max-height:90vh;overflow:auto}
+#chatModal .chat-layout{display:grid;grid-template-columns:minmax(190px, .8fr) minmax(0,1.8fr);gap:12px;min-height:420px}
+#chatModal .chat-box{border:1px solid #dedee7;border-radius:12px;padding:10px;min-width:0}
+#chatModal .chat-list{max-height:340px;overflow:auto}
+#chatModal .chat-message{padding:9px;border-bottom:1px solid #eee;overflow-wrap:anywhere}
+#chatModal .chat-message small{color:#777}
+#chatModal .chat-message p{margin:5px 0;color:inherit;font-size:14px;white-space:pre-wrap}
+#chatModal .chat-actions{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0}
+#chatModal button{border:0;border-radius:8px;padding:8px 10px;cursor:pointer}
+#chatModal .chat-primary{background:#8055d9;color:#fff;font-weight:700}
+#chatModal .chat-muted{background:#eee;color:#333}
+#chatModal input,#chatModal textarea,#chatModal select{width:100%;padding:9px;border:1px solid #ddd;border-radius:8px;margin:5px 0}
+#chatModal textarea{resize:vertical;min-height:58px}
+#chatModal .chat-compose{display:flex;gap:7px;align-items:flex-end}
+#chatModal .chat-compose textarea{flex:1}
+#chatModal .chat-status{font-size:12px;color:#777;min-height:18px}
+#chatModal .server-row{padding:9px;border:1px solid #e5e1ec;border-radius:9px;margin:7px 0;overflow-wrap:anywhere}
+#chatModal .server-row b{display:block}
+#chatModal .server-row small{color:#777}
+#chatModal .chat-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+#chatModal .chat-tabs button.active{background:#8055d9;color:white}
+#chatModal .chat-setting{display:flex;align-items:center;gap:8px;font-size:13px;margin:8px 0}
+#chatModal .chat-setting input{width:auto;margin:0}
+#chatModal .chat-empty{color:#777;text-align:center;padding:24px 8px}
+body[data-theme="dark"] #chatModal .chat-box,body[data-theme="purple"] #chatModal .chat-box{border-color:#555}
+body[data-theme="dark"] #chatModal .chat-message,body[data-theme="purple"] #chatModal .chat-message{border-color:#444}
+body[data-theme="dark"] #chatModal .chat-muted,body[data-theme="purple"] #chatModal .chat-muted{background:#454557;color:#eee}
+@media(max-width:650px){#chatModal .chat-layout{grid-template-columns:1fr;min-height:0}#chatModal .chat-list{max-height:190px}#chatModal .chat-compose{flex-direction:column;align-items:stretch}}
+
 </style>
 </head>
 <body>
@@ -134,7 +166,7 @@ body[data-theme="dark"]{background:#11111a;color:#eee}body[data-theme="dark"] he
       <input id="musicVolume" type="range" min="0" max="1" step="0.01" value="0.35" aria-label="Music volume">
     </div>
     
-    <div id="gameTools"><button id="bossesButton">👹 BOSSES</button><button id="chestsButton">🎁 CHESTS</button><button id="unwrittenButton">❓ ??? QUEST</button><button id="encyclopediaButton">📖 ENCYCLOPEDIA</button><button id="recipesButton">📜 RECIPES</button><button id="settingsButton">⚙️ SETTINGS</button><button id="questsButton">📅 QUESTS</button><button id="worldsButton">🌍 WORLDS</button><button id="leaderboardButton">🏆 TOP PLAYERS</button><button id="rulesButton">📕 RULES</button>
+    <div id="gameTools"><button id="chatButton">💬 CHAT & SERVERS</button><button id="bossesButton">👹 BOSSES</button><button id="chestsButton">🎁 CHESTS</button><button id="unwrittenButton">❓ ??? QUEST</button><button id="encyclopediaButton">📖 ENCYCLOPEDIA</button><button id="recipesButton">📜 RECIPES</button><button id="settingsButton">⚙️ SETTINGS</button><button id="questsButton">📅 QUESTS</button><button id="worldsButton">🌍 WORLDS</button><button id="leaderboardButton">🏆 TOP PLAYERS</button><button id="rulesButton">📕 RULES</button>
     <button id="badgesButton">🏅 BADGES</button>
     <button id="logoutButton" type="button">🚪 LOG OUT</button>
     <button id="ownerButton">👑 OWNER PANEL</button><button id="commandButton" style="border:0;border-radius:9px;background:#30303a;color:#fff;padding:10px 12px;font-weight:700">⌨️ COMMANDS</button></div>
@@ -204,6 +236,75 @@ body[data-theme="dark"]{background:#11111a;color:#eee}body[data-theme="dark"] he
 <div class="modal-backdrop" id="questsModal"><div class="modal game-panel"><h2>📅 Daily Quests</h2><p id="questDate"></p><div id="questList"></div><div class="modal-actions"><button class="secondary" id="closeQuests">Close</button></div></div></div>
 <div class="modal-backdrop" id="worldsModal"><div class="modal game-panel"><h2>🌍 Worlds</h2><p>Unlock new worlds by discovering more elements. Choose a world to filter your collection.</p><div id="worldList"></div><div class="modal-actions"><button class="secondary" id="closeWorlds">Close</button></div></div></div>
 <div class="modal-backdrop" id="profileModal"><div class="modal game-panel"><h2>⭐ Player Progress</h2><div id="profileProgress"></div><div class="modal-actions"><button class="secondary" id="closeProfile">Close</button></div></div></div>
+
+
+<div class="modal-backdrop" id="chatModal">
+ <div class="modal">
+  <h2>💬 Chat & Player Servers</h2>
+  <p>Global chat, public servers and private servers with invite codes. Private server owners can see only reports, not the full chat.</p>
+  <div class="chat-tabs">
+   <button class="chat-muted active" data-chat-tab="global">🌐 Global chat</button>
+   <button class="chat-muted" data-chat-tab="servers">🖥️ Servers</button>
+   <button class="chat-muted" data-chat-tab="settings">⚙️ Chat settings</button>
+  </div>
+  <section id="chatGlobalPanel">
+   <div class="chat-box"><div id="globalMessages" class="chat-list"><div class="chat-empty">Loading messages…</div></div>
+    <div class="chat-compose"><textarea id="globalMessageInput" maxlength="500" placeholder="Write a message (max 500 characters)"></textarea><button class="chat-primary" id="sendGlobalMessage">Send</button></div>
+    <div class="chat-status" id="globalChatStatus"></div>
+   </div>
+  </section>
+  <section id="chatServersPanel" style="display:none">
+   <div class="chat-layout">
+    <div class="chat-box">
+     <h3>🖥️ Servers</h3>
+     <div class="chat-actions"><button class="chat-primary" id="createServerButton">＋ Create server</button><button class="chat-muted" id="refreshServersButton">↻ Refresh</button></div>
+     <div id="serverList" class="chat-list"><div class="chat-empty">Loading servers…</div></div>
+     <h3>🔑 Join private server</h3><input id="serverInviteInput" maxlength="20" placeholder="Enter invite code"><button class="chat-primary" id="joinPrivateServer">Join with code</button>
+     <div class="chat-status" id="serverStatus"></div>
+    </div>
+    <div class="chat-box">
+     <h3 id="serverChatTitle">Select a server</h3>
+     <div class="chat-actions" id="serverOwnerActions"></div>
+     <div id="serverMessages" class="chat-list"><div class="chat-empty">Choose a server to open its chat.</div></div>
+     <div class="chat-compose"><textarea id="serverMessageInput" maxlength="500" placeholder="Write a message" disabled></textarea><button class="chat-primary" id="sendServerMessage" disabled>Send</button></div>
+     <div class="chat-status" id="serverChatStatus"></div>
+    </div>
+   </div>
+  </section>
+  <section id="chatSettingsPanel" style="display:none">
+   <div class="chat-box">
+    <h3>Chat preferences</h3>
+    <label class="chat-setting"><input type="checkbox" id="chatSoundSetting"> Sound notifications</label>
+    <label class="chat-setting"><input type="checkbox" id="chatFilterSetting" checked> Basic inappropriate-word filter</label>
+    <label class="chat-setting"><input type="checkbox" id="chatSlowSetting"> Enable 5-second send cooldown</label>
+    <label>Text size <select id="chatTextSize"><option value="13">Small</option><option value="14" selected>Normal</option><option value="16">Large</option></select></label>
+    <p class="small-note">These are local display preferences. A client-side cooldown or word filter is not a secure server-side moderation system.</p>
+   </div>
+  </section>
+  <div class="modal-actions" style="margin-top:12px"><button class="secondary" id="closeChatModal">Close</button></div>
+ </div>
+</div>
+<div class="modal-backdrop" id="createServerModal">
+ <div class="modal">
+  <h2>＋ Create a server</h2>
+  <input id="newServerName" maxlength="32" placeholder="Server name">
+  <input id="newServerDescription" maxlength="120" placeholder="Description (optional)">
+  <label>Visibility <select id="newServerVisibility"><option value="public">Public — anyone can join</option><option value="private">Private — invite code required</option></select></label>
+  <p class="small-note">A private server is not listed publicly. Keep its invite code private.</p>
+  <div class="modal-actions"><button class="primary" id="confirmCreateServer">Create</button><button class="secondary" id="cancelCreateServer">Cancel</button></div>
+  <div class="chat-status" id="createServerStatus"></div>
+ </div>
+</div>
+<div class="modal-backdrop" id="chatReportModal">
+ <div class="modal">
+  <h2>🚩 Report message</h2>
+  <p id="reportMessagePreview"></p>
+  <select id="reportReason"><option value="Spam or flooding">Spam or flooding</option><option value="Insults or harassment">Insults or harassment</option><option value="Impersonation">Impersonation</option><option value="Disruptive behavior">Disruptive behavior</option><option value="Bug abuse">Bug abuse</option><option value="Inappropriate name or content">Inappropriate name or content</option><option value="Other">Other</option></select>
+  <textarea id="reportDetails" maxlength="300" placeholder="Extra details (optional)"></textarea>
+  <div class="modal-actions"><button class="primary" id="submitChatReport">Submit report</button><button class="secondary" id="cancelChatReport">Cancel</button></div>
+  <div class="chat-status" id="reportStatus"></div>
+ </div>
+</div>
 
 <audio id="backgroundMusic" src="https://ikalabgames.com/assets/bgm/ikalab-battle1.mp3" loop preload="none"></audio>
 
@@ -1634,6 +1735,204 @@ window.__infcraftGetMultiverse=()=>JSON.parse(JSON.stringify(multi));
 window.__infcraftSetMultiverse=data=>{multi={...multi,...data,pets:Array.isArray(data.pets)?data.pets:[]};saveMulti();renderMulti();bindMulti();};
 window.__infcraftBuildAdminPet=(petId,mutationArg,level)=>{const def=pets.find(p=>p.id===petId);if(!def)return null;let selected=[];if(mutationArg==="all")selected=mutationTypes.slice();else if(mutationArg!=="none"){const m=mutationTypes.find(x=>x.id===mutationArg||x.name.toLowerCase()===mutationArg);if(!m)return null;selected=[m];}return {id:def.id,level,mutations:selected.map(m=>({...m})),mutationBonus:selected.reduce((sum,m)=>sum+m.boost,0)};};
 window.infinityCraftLuck=luckMultiplier;
+})();
+
+
+/* infcraftChatModule: global chat, public/private servers, server chats and reports */
+(function(){
+ const CHAT_BAD_WORDS=["badwordexample1","badwordexample2"];
+ let activeTab="global", activeServer=null, globalUnsub=null, serverUnsub=null, serverCache=[], reportTarget=null, sendLock={global:0,server:0};
+ const chatPrefsKey="infcraft_chat_prefs_v1";
+ let prefs={sound:false,filter:true,slow:false,size:"14"};
+ try{prefs={...prefs,...JSON.parse(localStorage.getItem(chatPrefsKey)||"{}")};}catch(e){}
+ const el=id=>document.getElementById(id);
+ const esc=v=>typeof escapeHTML==="function"?escapeHTML(String(v??"")):String(v??"");
+ const userName=()=>String(profile?.name||"Player").slice(0,20);
+ const uid=()=>firebaseUser?.uid||null;
+ const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
+ const setStatus=(id,msg)=>{if(el(id))el(id).textContent=msg;};
+ const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(9))).map(x=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x%32]).join("");
+ const cleanText=v=>String(v||"").replace(/\s+/g," ").trim().slice(0,500);
+ function savePrefs(){localStorage.setItem(chatPrefsKey,JSON.stringify(prefs));applyPrefs();}
+ function applyPrefs(){
+  ["chatSoundSetting","chatFilterSetting","chatSlowSetting"].forEach((id,i)=>{if(el(id))el(id).checked=[prefs.sound,prefs.filter,prefs.slow][i];});
+  if(el("chatTextSize"))el("chatTextSize").value=prefs.size;
+  document.querySelectorAll("#chatModal .chat-message p").forEach(p=>p.style.fontSize=prefs.size+"px");
+ }
+ function filtered(text){if(!prefs.filter)return text;let out=text;CHAT_BAD_WORDS.forEach(w=>{if(w)out=out.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g,"\\</script>
+</body>"),"ig"),"•••");});return out;}
+ function requireAuth(){if(!uid()){setStatus("globalChatStatus","Please sign in to use chat.");return false;}return true;}
+ function stopListeners(){if(globalUnsub){globalUnsub();globalUnsub=null;}if(serverUnsub){serverUnsub();serverUnsub=null;}}
+ function openChat(){if(!requireAuth())return;el("chatModal").style.display="flex";switchTab(activeTab);listenGlobal();loadServers();applyPrefs();}
+ function closeChat(){stopListeners();el("chatModal").style.display="none";}
+ function switchTab(tab){
+  activeTab=tab;
+  el("chatGlobalPanel").style.display=tab==="global"?"":"none";
+  el("chatServersPanel").style.display=tab==="servers"?"":"none";
+  el("chatSettingsPanel").style.display=tab==="settings"?"":"none";
+  document.querySelectorAll("[data-chat-tab]").forEach(b=>b.classList.toggle("active",b.dataset.chatTab===tab));
+  if(tab==="global")listenGlobal();else if(tab==="servers")loadServers();
+ }
+ function listenGlobal(){
+  if(!uid()||!db)return;
+  if(globalUnsub)globalUnsub();
+  globalUnsub=db.collection("globalChat").orderBy("createdAt","desc").limit(60).onSnapshot(snap=>{
+   renderMessages("globalMessages",snap.docs.map(d=>({id:d.id,...d.data()})).reverse(),"global");
+  },err=>setStatus("globalChatStatus","Could not load global chat: "+(err.code||err.message)));
+ }
+ function renderMessages(containerId,messages,scope){
+  const box=el(containerId);if(!box)return;
+  if(!messages.length){box.innerHTML='<div class="chat-empty">No messages yet. Start the conversation!</div>';return;}
+  box.innerHTML=messages.map(m=>{
+   const canDelete=m.senderUid===uid()||(activeServer&&activeServer.ownerUid===uid());
+   const date=m.createdAt?.toDate?m.createdAt.toDate().toLocaleString():"Sending…";
+   return '<div class="chat-message" data-message-id="'+esc(m.id)+'"><b>'+esc(m.senderName||"Player")+'</b> <small>'+esc(m.senderPrefix||"")+' · '+esc(date)+'</small><p style="font-size:'+Number(prefs.size||14)+'px">'+esc(filtered(m.text||""))+'</p><div class="chat-actions"><button class="chat-muted" data-report-message="'+esc(m.id)+'">🚩 Report</button>'+(canDelete?'<button class="chat-muted" data-delete-message="'+esc(m.id)+'">🗑️ Delete</button>':"")+'</div></div>';
+  }).join("");
+  box.scrollTop=box.scrollHeight;
+  box.querySelectorAll("[data-report-message]").forEach(b=>b.addEventListener("click",()=>openReport(messages.find(m=>m.id===b.dataset.reportMessage),scope)));
+  box.querySelectorAll("[data-delete-message]").forEach(b=>b.addEventListener("click",()=>deleteMessage(b.dataset.deleteMessage,scope)));
+ }
+ async function sendMessage(scope){
+  if(!requireAuth())return;
+  const input=el(scope==="global"?"globalMessageInput":"serverMessageInput");
+  const text=cleanText(input.value);
+  if(!text){setStatus(scope==="global"?"globalChatStatus":"serverChatStatus","Write a message first.");return;}
+  if(prefs.slow&&Date.now()-(sendLock[scope]||0)<5000){setStatus(scope==="global"?"globalChatStatus":"serverChatStatus","Slow mode: wait a few seconds.");return;}
+  if(scope==="server"&&!activeServer){setStatus("serverChatStatus","Select a server first.");return;}
+  const data={senderUid:uid(),senderName:userName(),senderPrefix:String(profile?.prefix||"").slice(0,30),text,createdAt:stamp()};
+  try{
+   const ref=scope==="global"?db.collection("globalChat"):db.collection("servers").doc(activeServer.id).collection("messages");
+   await ref.add(data);sendLock[scope]=Date.now();input.value="";setStatus(scope==="global"?"globalChatStatus":"serverChatStatus","Message sent.");
+   if(prefs.sound){try{const a=new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=");a.play().catch(()=>{});}catch(e){}}
+  }catch(err){setStatus(scope==="global"?"globalChatStatus":"serverChatStatus","Message not sent: "+(err.code||err.message));}
+ }
+ async function loadServers(){
+  if(!uid()||!db)return;
+  try{
+   const snap=await db.collection("servers").where("visibility","==","public").limit(40).get();
+   const publicRows=snap.docs.map(d=>({id:d.id,...d.data()}));
+   const memberSnap=await db.collectionGroup("members").where("uid","==",uid()).limit(40).get().catch(()=>null);
+   const memberIds=new Set((memberSnap?.docs||[]).map(d=>d.ref.parent.parent?.id).filter(Boolean));
+   const privateRows=[];
+   for(const id of memberIds){if(publicRows.some(x=>x.id===id))continue;try{const d=await db.collection("servers").doc(id).get();if(d.exists)privateRows.push({id:d.id,...d.data()});}catch(e){}}
+   serverCache=[...publicRows,...privateRows];
+   renderServers();
+  }catch(err){el("serverList").innerHTML='<div class="chat-empty">Could not load servers. Check Firestore Rules.</div>';setStatus("serverStatus",err.code||err.message);}
+ }
+ function renderServers(){
+  const box=el("serverList");if(!serverCache.length){box.innerHTML='<div class="chat-empty">No public servers yet. Create one!</div>';return;}
+  box.innerHTML=serverCache.map(s=>'<div class="server-row"><b>'+esc(s.name)+'</b><small>'+(s.visibility==="private"?"🔒 Private":"🌐 Public")+' · '+esc(s.description||"")+'</small><div class="chat-actions"><button class="chat-primary" data-open-server="'+esc(s.id)+'">Open server</button></div></div>').join("");
+  box.querySelectorAll("[data-open-server]").forEach(b=>b.addEventListener("click",()=>joinServer(b.dataset.openServer,false)));
+ }
+ async function joinServer(serverId,viaInvite){
+  if(!requireAuth())return;
+  try{
+   const ref=db.collection("servers").doc(serverId), snap=await ref.get();
+   if(!snap.exists)throw new Error("Server not found.");
+   const data=snap.data();
+   if(data.visibility==="private"&&!viaInvite&&data.ownerUid!==uid()){
+    const member=await ref.collection("members").doc(uid()).get();if(!member.exists)throw new Error("This is a private server. Use its invite code.");
+   }
+   await ref.collection("members").doc(uid()).set({uid:uid(),name:userName(),joinedAt:stamp()},{merge:true});
+   activeServer={id:serverId,...data};
+   el("serverChatTitle").textContent="🖥️ "+data.name;
+   el("serverMessageInput").disabled=false;el("sendServerMessage").disabled=false;
+   setStatus("serverStatus","Joined "+data.name+".");
+   listenServer();renderServerOwnerActions();
+  }catch(err){setStatus("serverStatus",err.message||err.code||"Could not join server.");}
+ }
+ function listenServer(){
+  if(serverUnsub){serverUnsub();serverUnsub=null;}
+  if(!activeServer)return;
+  serverUnsub=db.collection("servers").doc(activeServer.id).collection("messages").orderBy("createdAt","desc").limit(60).onSnapshot(snap=>{
+   renderMessages("serverMessages",snap.docs.map(d=>({id:d.id,...d.data()})).reverse(),"server");
+  },err=>setStatus("serverChatStatus","Could not load server chat: "+(err.code||err.message)));
+ }
+ function renderServerOwnerActions(){
+  const box=el("serverOwnerActions");box.innerHTML="";
+  if(!activeServer)return;
+  if(activeServer.ownerUid===uid()){
+   const reports=document.createElement("button");reports.className="chat-muted";reports.textContent="🚩 View reports";reports.onclick=loadServerReports;box.appendChild(reports);
+   if(activeServer.visibility==="private"&&activeServer.inviteCode){const codeBtn=document.createElement("button");codeBtn.className="chat-muted";codeBtn.textContent="🔑 Show invite code";codeBtn.onclick=()=>setStatus("serverChatStatus","Invite code: "+activeServer.inviteCode);box.appendChild(codeBtn);}
+  }
+ }
+ async function createServer(){
+  if(!requireAuth())return;
+  const name=cleanText(el("newServerName").value).slice(0,32);
+  const description=cleanText(el("newServerDescription").value).slice(0,120);
+  const visibility=el("newServerVisibility").value;
+  if(name.length<3){setStatus("createServerStatus","Server name must be at least 3 characters.");return;}
+  const ref=db.collection("servers").doc(), inviteCode=visibility==="private"?code():null;
+  try{
+   await ref.set({name,description,visibility,ownerUid:uid(),ownerName:userName(),createdAt:stamp(),chatEnabled:true,slowModeSeconds:0});
+   await ref.collection("members").doc(uid()).set({uid:uid(),name:userName(),joinedAt:stamp(),role:"owner"});
+   if(inviteCode)await db.collection("serverInvites").doc(inviteCode).set({serverId:ref.id,createdBy:uid(),createdAt:stamp()});
+   activeServer={id:ref.id,name,description,visibility,ownerUid:uid(),ownerName:userName(),inviteCode};
+   el("createServerModal").style.display="none";el("newServerName").value="";el("newServerDescription").value="";
+   await loadServers();await joinServer(ref.id,false);
+   if(inviteCode)setStatus("serverStatus","Server created. Invite code (save it): "+inviteCode);
+  }catch(err){setStatus("createServerStatus","Could not create server: "+(err.code||err.message));}
+ }
+ async function joinPrivate(){
+  if(!requireAuth())return;
+  const invite=String(el("serverInviteInput").value||"").trim().toUpperCase();
+  if(!invite){setStatus("serverStatus","Enter an invite code.");return;}
+  try{const snap=await db.collection("serverInvites").doc(invite).get();if(!snap.exists)throw new Error("Invalid invite code.");await joinServer(snap.data().serverId,true);el("serverInviteInput").value="";}
+  catch(err){setStatus("serverStatus",err.message||err.code||"Could not join.");}
+ }
+ async function openReport(message,scope){
+  if(!message||message.senderUid===uid())return;
+  reportTarget={message,scope};
+  el("reportMessagePreview").textContent=(message.senderName||"Player")+": "+String(message.text||"").slice(0,220);
+  el("reportDetails").value="";setStatus("reportStatus","");
+  el("chatReportModal").style.display="flex";
+ }
+ async function submitReport(){
+  if(!reportTarget||!requireAuth())return;
+  const {message,scope}=reportTarget;
+  try{
+   await db.collection("chatReports").add({
+    scope,serverId:scope==="server"?activeServer?.id:null,messageId:message.id,
+    senderUid:message.senderUid,senderName:String(message.senderName||"").slice(0,20),
+    reporterUid:uid(),reporterName:userName(),messageText:String(message.text||"").slice(0,500),
+    reason:el("reportReason").value,details:cleanText(el("reportDetails").value).slice(0,300),
+    createdAt:stamp(),status:"open"
+   });
+   el("chatReportModal").style.display="none";reportTarget=null;setStatus(scope==="global"?"globalChatStatus":"serverChatStatus","Report submitted for review.");
+  }catch(err){setStatus("reportStatus","Could not submit report: "+(err.code||err.message));}
+ }
+ async function loadServerReports(){
+  if(!activeServer||activeServer.ownerUid!==uid())return;
+  try{
+   const snap=await db.collection("chatReports").where("serverId","==",activeServer.id).where("scope","==","server").limit(30).get();
+   const lines=snap.docs.map(d=>{const x=d.data();return (x.status||"open")+" · "+(x.reason||"")+" · "+(x.reporterName||"")+" reported "+(x.senderName||"")+": "+(x.messageText||"");});
+   el("serverMessages").innerHTML=lines.length?lines.map(x=>'<div class="chat-message"><p>'+esc(x)+'</p></div>').join(""):'<div class="chat-empty">No reports for this server.</div>';
+  }catch(err){setStatus("serverChatStatus","Could not load reports: "+(err.code||err.message));}
+ }
+ async function deleteMessage(id,scope){
+  if(!confirm("Delete this message?"))return;
+  try{const ref=scope==="global"?db.collection("globalChat").doc(id):db.collection("servers").doc(activeServer.id).collection("messages").doc(id);await ref.delete();}
+  catch(err){setStatus(scope==="global"?"globalChatStatus":"serverChatStatus","Could not delete: "+(err.code||err.message));}
+ }
+ el("chatButton").addEventListener("click",openChat);
+ el("closeChatModal").addEventListener("click",closeChat);
+ el("sendGlobalMessage").addEventListener("click",()=>sendMessage("global"));
+ el("sendServerMessage").addEventListener("click",()=>sendMessage("server"));
+ el("globalMessageInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage("global");}});
+ el("serverMessageInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage("server");}});
+ document.querySelectorAll("[data-chat-tab]").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.chatTab)));
+ el("createServerButton").addEventListener("click",()=>{el("createServerModal").style.display="flex";});
+ el("cancelCreateServer").addEventListener("click",()=>el("createServerModal").style.display="none");
+ el("confirmCreateServer").addEventListener("click",createServer);
+ el("refreshServersButton").addEventListener("click",loadServers);
+ el("joinPrivateServer").addEventListener("click",joinPrivate);
+ el("submitChatReport").addEventListener("click",submitReport);
+ el("cancelChatReport").addEventListener("click",()=>{el("chatReportModal").style.display="none";reportTarget=null;});
+ el("chatSoundSetting").addEventListener("change",e=>{prefs.sound=e.target.checked;savePrefs();});
+ el("chatFilterSetting").addEventListener("change",e=>{prefs.filter=e.target.checked;savePrefs();});
+ el("chatSlowSetting").addEventListener("change",e=>{prefs.slow=e.target.checked;savePrefs();});
+ el("chatTextSize").addEventListener("change",e=>{prefs.size=e.target.value;savePrefs();});
+ applyPrefs();
 })();
 
 </script>
