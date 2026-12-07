@@ -54,10 +54,12 @@ service cloud.firestore {
       allow read: if true;
       allow create: if signedIn()
         && request.auth.uid == uid
+        && !exists(/databases/$(database)/documents/bans/$(uid))
         && validPlayerData(request.resource.data);
       allow update: if (
         signedIn()
         && request.auth.uid == uid
+        && !exists(/databases/$(database)/documents/bans/$(uid))
         && validPlayerData(request.resource.data)
       ) || (
         isGameOwner()
@@ -85,9 +87,16 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['uid', 'name', 'createdAt'])
         && request.resource.data.uid == request.auth.uid
+        && !exists(/databases/$(database)/documents/bans/$(request.auth.uid))
         && validPlayerName(request.resource.data.name)
         && request.resource.data.createdAt is timestamp;
       allow update, delete: if false;
+    }
+
+    match /bans/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isGameOwner());
+      allow list: if isGameOwner();
+      allow create, update, delete: if isGameOwner();
     }
 
     // Privileged roles and moderation records are server-managed only.
