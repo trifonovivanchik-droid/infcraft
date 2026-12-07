@@ -252,6 +252,7 @@ body[data-theme="dark"] #chatModal .chat-muted,body[data-theme="purple"] #chatMo
 
 
 <div class="modal-backdrop" id="nameModal"><div class="modal"><h2 id="authTitle">Create your Infcraft account</h2><p id="authDescription">Register with an email, password and unique player name. Your progress will sync when Firestore security rules are enabled.</p><input id="playerNameInput" maxlength="20" placeholder="Unique player name"><input id="emailInput" type="email" autocomplete="email" placeholder="Email address"><input id="passwordInput" type="password" autocomplete="new-password" placeholder="Password (at least 6 characters)"><div class="modal-actions"><button class="primary" id="savePlayerName">Create account</button><button class="secondary" id="switchAuthMode">I already have an account</button></div><p id="authStatus" class="small-note">Firebase Authentication is connected. Cloud profile saving waits for Firestore Rules.</p></div></div>
+<div class="modal-backdrop" id="moderationModal"><div class="modal" style="width:min(760px,100%);max-height:90vh;overflow:auto"><h2>🛡️ Administration Panel</h2><p>Access: MODERATOR · FOUNDER · OWNER. OWNER accounts are protected.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px"><section><h3>🔨 Active bans</h3><select id="modBanSelect" style="width:100%"><option value="">Loading…</option></select><button class="primary" id="modUnban" style="width:100%;margin-top:8px">Unban selected player</button></section><section><h3>🔇 Active mutes</h3><select id="modMuteSelect" style="width:100%"><option value="">Loading…</option></select><button class="primary" id="modUnmute" style="width:100%;margin-top:8px">Unmute selected player</button></section></div><hr><h3>🔇 Mute a player</h3><input id="modMuteName" placeholder="Exact player nickname"><select id="modMuteDuration" style="width:100%"><option value="1 hour">1 hour</option><option value="6 hours">6 hours</option><option value="1 day">1 day</option><option value="3 days">3 days</option><option value="Permanent">Permanent</option></select><input id="modMuteReason" maxlength="200" placeholder="Reason"><button class="primary" id="modMuteSubmit" style="width:100%">Apply mute</button><p class="small-note" id="modPanelStatus" aria-live="polite"></p><div class="modal-actions"><button class="secondary" id="modRefresh">↻ Refresh lists</button><button class="secondary" id="modClose">✕ Close</button></div></div></div>
 <div class="modal-backdrop" id="rulesModal"><div class="modal" style="max-width:760px;max-height:88vh;overflow:auto"><h2>📕 Infcraft Rules & Punishments</h2><p>Choose a rule number when issuing a ban. Moderators must have evidence and use the correct rule.</p><div id="rulesList"></div><div class="modal-actions"><button class="secondary" id="closeRules">✕ Close</button></div></div></div>
 <div class="modal-backdrop" id="commandModal"><div class="modal" style="width:min(680px,100%);max-height:90vh;overflow:auto"><h2>⌨️ Infcraft Command Center</h2><p id="signedPlayer"></p><input id="commandInput" placeholder="Enter command, e.g. /help"><div class="modal-actions"><button class="primary" id="runCommand">Run command</button><button class="secondary" id="closeCommands">Close</button></div><div id="commandOutput" style="margin-top:12px;white-space:pre-wrap;font-size:13px;line-height:1.55"></div></div></div>
 
@@ -1281,6 +1282,60 @@ window.addEventListener("beforeunload",()=>{if(!document.hidden)totalPlayMs+=Dat
 
 
 $("commandButton").addEventListener("click",openCommandCenter);
+
+// Moderation panel — only trusted MODERATOR, FOUNDER and OWNER accounts.
+function canOpenModerationPanel(){return !!firebaseUser && ["MODERATOR","FOUNDER","OWNER"].includes(roleOf(profile.name));}
+function moderationStatus(message){const el=$("modPanelStatus");if(el)el.textContent=message;}
+async function refreshModerationLists(){
+ if(!canOpenModerationPanel()||!db)throw Error("Access denied.");
+ moderationStatus("Loading lists…");
+ const [bansSnap,mutesSnap]=await Promise.all([db.collection("bans").get(),db.collection("mutes").get()]);
+ const fill=(id,snap,kind)=>{
+  const select=$(id);if(!select)return;
+  const rows=snap.docs.map(d=>({uid:d.id,...d.data()})).filter(x=>x.duration==="Permanent"||!x.expiresAt||!x.expiresAt.toMillis||x.expiresAt.toMillis()>Date.now());
+  select.innerHTML=rows.length?'<option value="">Choose player…</option>'+rows.map(x=>'<option value="'+escapeHTML(x.uid)+'">'+escapeHTML(x.playerName||"Unknown")+' · '+escapeHTML(x.duration||"Unknown")+'</option>').join(""):'<option value="">No active '+kind+'</option>';
+ };
+ fill("modBanSelect",bansSnap,"bans");fill("modMuteSelect",mutesSnap,"mutes");
+ moderationStatus("Lists updated. Permanent punishments require an approved appeal before removal.");
+}
+async function openModerationPanel(){
+ if(!canOpenModerationPanel()){alert("This panel is only for MODERATOR, FOUNDER and OWNER.");return;}
+ $("moderationModal").style.display="flex";
+ try{await refreshModerationLists();}catch(e){moderationStatus("Could not load: "+(e.code||e.message));}
+}
+async function moderationTarget(uid){
+ if(!uid)throw Error("Choose a player first.");
+ if(uid===OWNER_UID)throw Error("OWNER accounts are protected.");
+ const s=await db.collection("users").doc(uid).get();
+ if(s.exists&&s.data().role==="OWNER")throw Error("OWNER accounts are protected.");
+}
+async function removeTemporaryPunishment(collection,id){
+ await moderationTarget(id);
+ const ref=db.collection(collection).doc(id),snap=await ref.get();
+ if(!snap.exists)throw Error("Punishment not found.");
+ const d=snap.data();
+ if(d.duration==="Permanent")throw Error("Permanent punishment can only be removed after an approved appeal. Direct removal is blocked.");
+ await ref.delete();
+}
+async function applyMuteFromPanel(){
+ if(!canOpenModerationPanel())throw Error("Access denied.");
+ const name=$("modMuteName").value.trim(),duration=$("modMuteDuration").value,reason=$("modMuteReason").value.trim();
+ if(!name)throw Error("Enter the exact player nickname.");
+ const uid=await resolvePlayerUidByName(name);await moderationTarget(uid);
+ const ms={"1 hour":3600000,"6 hours":21600000,"1 day":86400000,"3 days":259200000,"Permanent":0}[duration];
+ const expiresAt=ms?firebase.firestore.Timestamp.fromDate(new Date(Date.now()+ms)):null;
+ await db.collection("mutes").doc(uid).set({playerName:name,reason:reason.slice(0,200)||"Chat rules violation",duration,...(expiresAt?{expiresAt}:{}),createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:firebaseUser.uid,createdByName:String(profile.name||"Staff").slice(0,20)});
+ $("modMuteName").value="";$("modMuteReason").value="";
+ await refreshModerationLists();moderationStatus(name+" muted ("+duration+").");
+}
+$("modClose").addEventListener("click",()=>$("moderationModal").style.display="none");
+$("modRefresh").addEventListener("click",()=>refreshModerationLists().catch(e=>moderationStatus(e.code||e.message)));
+$("modUnban").addEventListener("click",async()=>{try{await removeTemporaryPunishment("bans",$("modBanSelect").value);await refreshModerationLists();moderationStatus("Temporary ban removed.");}catch(e){moderationStatus(e.message);}});
+$("modUnmute").addEventListener("click",async()=>{try{await removeTemporaryPunishment("mutes",$("modMuteSelect").value);await refreshModerationLists();moderationStatus("Temporary mute removed.");}catch(e){moderationStatus(e.message);}});
+$("modMuteSubmit").addEventListener("click",()=>applyMuteFromPanel().catch(e=>moderationStatus(e.code||e.message)));
+$("commandButton").insertAdjacentElement("afterend",(()=>{const b=document.createElement("button");b.id="moderationButton";b.textContent="🛡️ ADMINISTRATION";b.style.cssText="display:none;border:0;border-radius:9px;background:#176b55;color:white;padding:10px 12px;font-weight:700";b.addEventListener("click",openModerationPanel);return b;})());
+function updateModerationButton(){const b=$("moderationButton");if(b)b.style.display=canOpenModerationPanel()?"inline-block":"none";}
+
 $("closeCommands").addEventListener("click",()=>$("commandModal").style.display="none");
 $("runCommand").addEventListener("click",()=>runInfCommand($("commandInput").value));
 $("commandInput").addEventListener("keydown",e=>{if(e.key==="Enter")runInfCommand(e.target.value);});
@@ -1304,7 +1359,7 @@ $("savePlayerName").addEventListener("click",async()=>{
   if(authMode==="login")await loadCloudProfile(firebaseUser);
   else setAuthStatus("Account created. Firestore access will activate after secure Rules are published.");
   $("nameModal").style.display="none";
-  renderAccountHeader();
+  renderAccountHeader();updateModerationButton();
   renderElements();renderWorkspace();showToast(`Welcome to Infcraft!`);
  }catch(err){console.error(err);setAuthStatus(err.message||"Could not sign in. Check your details and try again.");}
  finally{$("savePlayerName").disabled=false;}
@@ -1315,7 +1370,7 @@ auth.onAuthStateChanged(async user=>{
  if(!user){cloudReady=false;setAuthMode("login");$("nameModal").style.display="flex";setAuthStatus("☁️ Signed out. Log in to an account or switch to Create a new account. Your saved progress has not been deleted.");return;}
  setAuthStatus("☁️ Connecting to cloud…");
  const cloudFallback=setTimeout(()=>{if(firebaseUser&&firebaseUser.uid===user.uid&&!cloudReady)setAuthStatus("⚠️ Cloud is taking too long. Your local progress is safe; check your connection and Firebase settings.");},12000);
- try{await Promise.race([refreshAccountRole(user),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Role check timed out")),7000))]);}catch(err){console.warn("Account role check skipped:",err.code||err.message);}
+ try{await Promise.race([refreshAccountRole(user),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Role check timed out")),7000))]);updateModerationButton();}catch(err){console.warn("Account role check skipped:",err.code||err.message);}
  try{await Promise.race([loadCloudProfile(user),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Cloud profile loading timed out")),15000))]);}
  catch(err){console.warn("Cloud profile loading timed out:",err.message);setAuthStatus("⚠️ Cloud connection timed out. Your local progress is safe.");}
  finally{clearTimeout(cloudFallback);}
@@ -1834,6 +1889,7 @@ window.infinityCraftLuck=luckMultiplier;
   const input=el(scope==="global"?"globalMessageInput":"serverMessageInput");
   const text=cleanText(input.value);
   if(!text){setStatus(scope==="global"?"globalChatStatus":"serverChatStatus","Write a message first.");return;}
+  try{const muteSnap=await db.collection("mutes").doc(uid()).get();if(muteSnap.exists){const mute=muteSnap.data();if(!mute.expiresAt||!mute.expiresAt.toMillis||mute.expiresAt.toMillis()>Date.now()){setStatus(scope==="global"?"globalChatStatus":"serverChatStatus","🔇 You are muted: "+(mute.reason||"Chat unavailable"));return;}}}catch(muteErr){setStatus(scope==="global"?"globalChatStatus":"serverChatStatus","Could not verify mute status. Try again.");return;}
   if(prefs.slow&&Date.now()-(sendLock[scope]||0)<5000){setStatus(scope==="global"?"globalChatStatus":"serverChatStatus","Slow mode: wait a few seconds.");return;}
   if(scope==="server"&&!activeServer){setStatus("serverChatStatus","Select a server first.");return;}
   const data={senderUid:uid(),senderName:userName(),senderPrefix:String(profile?.prefix||"").slice(0,30),text,createdAt:stamp()};
