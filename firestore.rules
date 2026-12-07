@@ -4,13 +4,24 @@ service cloud.firestore {
     function signedIn() {
       return request.auth != null;
     }
-    function isGameOwner() {
+    function isRootOwner() {
       return signedIn() && request.auth.uid == "Mrzk1oWT3JNhhp0vnLYgvIbNwgK2";
+    }
+    function isGameOwner() {
+      return isRootOwner()
+        || (signedIn()
+          && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "OWNER");
     }
     function isGameAdmin() {
       return signedIn()
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "ADMIN";
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ["ADMIN", "OWNER"];
+    }
+    function isProtectedOwner(uid) {
+      return uid == "Mrzk1oWT3JNhhp0vnLYgvIbNwgK2"
+        || (exists(/databases/$(database)/documents/users/$(uid))
+          && get(/databases/$(database)/documents/users/$(uid)).data.role == "OWNER");
     }
     function validPlayerName(name) {
       return name is string
@@ -99,26 +110,25 @@ service cloud.firestore {
       allow list: if isGameOwner();
       // ADMINs and OWNER can ban/unban accounts, but nobody can ban the OWNER.
       allow create, update: if (isGameOwner() || isGameAdmin())
-        && uid != "Mrzk1oWT3JNhhp0vnLYgvIbNwgK2"
+        && !isProtectedOwner(uid)
         && request.resource.data.keys().hasOnly(['playerName', 'createdAt', 'createdBy'])
         && validPlayerName(request.resource.data.playerName)
         && request.resource.data.createdAt is timestamp
         && request.resource.data.createdBy == request.auth.uid;
       allow delete: if (isGameOwner() || isGameAdmin())
-        && uid != "Mrzk1oWT3JNhhp0vnLYgvIbNwgK2";
+        && !isProtectedOwner(uid);
     }
 
-    // Only the authenticated game OWNER can assign or remove ADMIN roles.
-    // Clients can read their own role, but cannot promote themselves or other players.
+    // Only the original OWNER can assign or remove ADMIN and additional OWNER roles.
     match /users/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
-      allow create, update: if isGameOwner()
+      allow create, update: if isRootOwner()
         && uid != "Mrzk1oWT3JNhhp0vnLYgvIbNwgK2"
         && request.resource.data.keys().hasOnly(['role', 'name', 'updatedAt'])
-        && request.resource.data.role == "ADMIN"
+        && request.resource.data.role in ["ADMIN", "OWNER"]
         && validPlayerName(request.resource.data.name)
         && request.resource.data.updatedAt is timestamp;
-      allow delete: if isGameOwner()
+      allow delete: if isRootOwner()
         && uid != "Mrzk1oWT3JNhhp0vnLYgvIbNwgK2";
     }
 
