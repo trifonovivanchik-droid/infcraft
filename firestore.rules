@@ -117,10 +117,17 @@ service cloud.firestore {
       // (including the original OWNER) are protected from moderation actions.
       allow create, update: if isGameAdmin()
         && !isProtectedOwner(uid)
-        && request.resource.data.keys().hasOnly(['playerName', 'createdAt', 'createdBy'])
+        && request.resource.data.keys().hasOnly(['playerName', 'reasonCode', 'reasonTitle', 'reasonText', 'duration', 'expiresAt', 'createdAt', 'createdBy', 'createdByName'])
         && validPlayerName(request.resource.data.playerName)
         && request.resource.data.createdAt is timestamp
-        && request.resource.data.createdBy == request.auth.uid;
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.reasonCode is int
+        && request.resource.data.reasonCode >= 1 && request.resource.data.reasonCode <= 8
+        && request.resource.data.reasonTitle is string && request.resource.data.reasonTitle.size() <= 80
+        && request.resource.data.reasonText is string && request.resource.data.reasonText.size() <= 300
+        && request.resource.data.duration is string && request.resource.data.duration.size() <= 30
+        && request.resource.data.createdByName is string && request.resource.data.createdByName.size() <= 20
+        && (!('expiresAt' in request.resource.data) || request.resource.data.expiresAt is timestamp);
       allow delete: if isGameAdmin()
         && !isProtectedOwner(uid);
     }
