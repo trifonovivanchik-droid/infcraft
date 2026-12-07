@@ -90,7 +90,7 @@ service cloud.firestore {
         && (!('multiverse' in request.resource.data) || (request.resource.data.multiverse is map && request.resource.data.multiverse.keys().hasOnly(['pets', 'equipped', 'artifacts', 'kingdom', 'prestige', 'dimension', 'survival', 'lastDaily', 'lastEvent', 'lastMeteor', 'corruption', 'marketDay', 'marketStock', 'mutationEnergy']) && request.resource.data.multiverse.pets is list))
       ) || (
         isGameAdmin()
-        && uid != "Mrzk1oWT3JNhhp0vnLYgvIbNwgK2"
+        && !isProtectedOwner(uid)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['prefix', 'updatedAt'])
         && request.resource.data.prefix is string
         && request.resource.data.prefix.size() <= 30
@@ -112,7 +112,7 @@ service cloud.firestore {
 
     match /bans/{uid} {
       allow get: if signedIn() && (request.auth.uid == uid || isGameOwner());
-      allow list: if isGameOwner();
+      allow list: if isGameFounder();
       // ADMIN and OWNER roles may ban/unban regular players. All OWNER accounts
       // (including the original OWNER) are protected from moderation actions.
       allow create, update: if isGameAdmin()
@@ -129,7 +129,26 @@ service cloud.firestore {
         && request.resource.data.createdByName is string && request.resource.data.createdByName.size() <= 20
         && (!('expiresAt' in request.resource.data) || request.resource.data.expiresAt is timestamp);
       allow delete: if isGameAdmin()
-        && !isProtectedOwner(uid);
+        && !isProtectedOwner(uid)
+        && resource.data.duration != "Permanent";
+    }
+
+    match /mutes/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isGameFounder());
+      allow list: if isGameFounder();
+      allow create, update: if isGameFounder()
+        && !isProtectedOwner(uid)
+        && request.resource.data.keys().hasOnly(['playerName','reason','duration','expiresAt','createdAt','createdBy','createdByName'])
+        && validPlayerName(request.resource.data.playerName)
+        && request.resource.data.reason is string && request.resource.data.reason.size() <= 200
+        && request.resource.data.duration in ['1 hour','6 hours','1 day','3 days','Permanent']
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdByName is string && request.resource.data.createdByName.size() <= 20
+        && (!('expiresAt' in request.resource.data) || request.resource.data.expiresAt is timestamp);
+      allow delete: if isGameFounder()
+        && !isProtectedOwner(uid)
+        && resource.data.duration != 'Permanent';
     }
 
     // Security roles and visible game privileges are separate fields.
@@ -160,7 +179,10 @@ service cloud.firestore {
 
     // Chat and server access. Private server contents are visible only to members.
     function activeUser() {
-      return signedIn() && !exists(/databases/$(database)/documents/bans/$(request.auth.uid));
+      return signedIn() && !exists(/databases/$(database)/documents/bans/$(request.auth.uid))
+        && (!exists(/databases/$(database)/documents/mutes/$(request.auth.uid))
+          || (get(/databases/$(database)/documents/mutes/$(request.auth.uid)).data.expiresAt is timestamp
+            && get(/databases/$(database)/documents/mutes/$(request.auth.uid)).data.expiresAt <= request.time));
     }
     function isServerMember(serverId) {
       return signedIn()
