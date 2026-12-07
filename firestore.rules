@@ -125,16 +125,26 @@ service cloud.firestore {
         && !isProtectedOwner(uid);
     }
 
-    // Only the original OWNER can assign or remove ADMIN and additional OWNER roles.
+    // Security roles and visible game privileges are separate fields.
+    function validPrivilegeWrite(data) {
+      return !('privilege' in data)
+        || (data.privilege in ["PLAYER", "VIP", "PREMIUM", "CREATIVE", "MODERATOR", "ADMIN", "SADMIN", "BOSS"] && isGameFounder())
+        || (data.privilege in ["KING", "EMPEROR", "OP", "FOUNDER", "OWNER"] && isRootOwner());
+    }
+    function validRoleWrite(data) {
+      return !('role' in data)
+        || (data.role == "ADMIN" && isGameFounder())
+        || (data.role == "OWNER" && isRootOwner())
+        || (data.role in ["FOUNDER", "MODERATOR"] && isRootOwner());
+    }
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isRootOwner() || isGameAdmin());
       allow create, update: if uid != "Mrzk1oWT3JNhhp0vnLYgvIbNwgK2"
-        && request.resource.data.keys().hasOnly(['role', 'name', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['role', 'privilege', 'name', 'updatedAt'])
         && validPlayerName(request.resource.data.name)
         && request.resource.data.updatedAt is timestamp
-        && ((request.resource.data.role == "ADMIN" && isGameFounder())
-          || (request.resource.data.role == "OWNER" && isRootOwner())
-          || (request.resource.data.role in ["FOUNDER", "MODERATOR"] && isRootOwner()));
+        && validRoleWrite(request.resource.data)
+        && validPrivilegeWrite(request.resource.data);
       allow delete: if uid != "Mrzk1oWT3JNhhp0vnLYgvIbNwgK2"
         && ((isGameFounder() && resource.data.role == "ADMIN")
           || (isRootOwner() && resource.data.role in ["OWNER", "FOUNDER", "MODERATOR"]));
