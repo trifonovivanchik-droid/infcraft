@@ -1936,42 +1936,6 @@ window.infinityCraftLuck=luckMultiplier;
 
 
 
- /* Readability override for the OWNER TROLL PANEL */
- #trollPanelModal .modal{
-   background:#111111 !important;
-   color:#ffffff !important;
-   border:1px solid #555 !important;
-   box-shadow:0 18px 60px #000b !important;
- }
- #trollPanelModal .modal h2,
- #trollPanelModal .modal p,
- #trollPanelModal .modal b,
- #trollPanelModal .modal label,
- #trollPanelModal .modal span{
-   color:#ffffff !important;
- }
- #trollPanelModal .troll-card{
-   background:#202020 !important;
-   border:1px solid #555 !important;
-   color:#ffffff !important;
- }
- #trollPanelModal .troll-card p,
- #trollPanelModal .troll-card b{
-   color:#ffffff !important;
- }
- #trollPanelModal #trollStatus{color:#a7f3d0 !important;}
- #trollPanelModal #trollJournal{
-   background:#080808 !important;
-   color:#ffffff !important;
-   border:1px solid #444 !important;
- }
- #trollPanelModal #trollJournal .entry,
- #trollPanelModal #trollJournal .entry b,
- #trollPanelModal #trollJournal .entry span{color:#ffffff !important;}
- #trollPanelModal input{color:#ffffff !important;}
- #trollPanelModal .troll-pranks small{color:#ddd!important}
- #trollPanelModal .troll-prank{background:#292433!important;color:#fff!important;border:1px solid #555!important}
-
 /* OWNER-only TROLL PANEL: shared visual events + private action journal */
 (function(){
  const OWNER_UID_TROLL="Mrzk1oWT3JNhhp0vnLYgvIbNwgK2";
@@ -2000,6 +1964,16 @@ window.infinityCraftLuck=luckMultiplier;
  #trollPanelModal .troll-pranks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  #trollPanelModal .troll-prank{min-height:42px;text-align:left}
  #trollPanelModal .troll-pranks small{color:#ddd;grid-column:span 1;font-size:11px}
+ #trollPanelModal .modal{background:#111!important;color:#fff!important;border:1px solid #555!important;box-shadow:0 18px 60px #000b!important}
+ #trollPanelModal .modal h2,#trollPanelModal .modal p,#trollPanelModal .modal b,#trollPanelModal .modal label,#trollPanelModal .modal span{color:#fff!important}
+ #trollPanelModal .troll-card{background:#202020!important;border:1px solid #555!important;color:#fff!important}
+ #trollPanelModal .troll-card p,#trollPanelModal .troll-card b{color:#fff!important}
+ #trollPanelModal #trollStatus{color:#a7f3d0!important}
+ #trollPanelModal #trollJournal{background:#080808!important;color:#fff!important;border:1px solid #444!important}
+ #trollPanelModal #trollJournal .entry,#trollPanelModal #trollJournal .entry b,#trollPanelModal #trollJournal .entry span{color:#fff!important}
+ #trollPanelModal input{color:#fff!important}
+ #trollPanelModal .troll-pranks small{color:#ddd!important}
+ #trollPanelModal .troll-prank{background:#292433!important;color:#fff!important;border:1px solid #555!important}
  body.troll-potato{filter:sepia(.65) saturate(1.5)!important}
  body.troll-reverse{filter:invert(1) hue-rotate(180deg)!important}
  body.troll-cursed{filter:hue-rotate(135deg) contrast(1.15)!important}
