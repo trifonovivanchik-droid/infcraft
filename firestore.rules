@@ -141,7 +141,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['playerName','reason','duration','expiresAt','createdAt','createdBy','createdByName'])
         && validPlayerName(request.resource.data.playerName)
         && request.resource.data.reason is string && request.resource.data.reason.size() <= 200
-        && request.resource.data.duration in ['1 hour','6 hours','1 day','3 days','Permanent']
+        && request.resource.data.duration is string && request.resource.data.duration.size() <= 30
         && request.resource.data.createdAt is timestamp
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.createdByName is string && request.resource.data.createdByName.size() <= 20
