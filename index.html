@@ -949,6 +949,7 @@ async function runInfCommand(raw){
   }
   else if(sub==="/give"||sub==="/g"){let n="",element="";if(parts.length===1){n=profile.name;element=parts[0];}else{n=target();element=parts.join(" ");if(["me","self","myself"].includes(String(n).toLowerCase()))n=profile.name;}if(!n||!element)throw Error("Usage: /give [player-name] [element] OR /give [element]");if(!firebaseUser)throw Error("Sign in first. Only the authenticated OWNER account can use /give.");if(!db)throw Error("Firebase Database is unavailable.");if(!element||element.length>60||/[<>]/.test(element))throw Error("Enter a valid element name (1–60 characters).");let targetUid;if(n.toLowerCase()===String(profile.name).toLowerCase()&&isOwnerUser()){targetUid=firebaseUser.uid;}else{targetUid=await resolvePlayerUidByName(n);}if(typeof targetUid!=="string"||!targetUid)throw Error("This player's account record is invalid.");await protectOwnerTarget(targetUid);const playerRef=db.collection("players").doc(targetUid);const playerSnap=await playerRef.get();if(!playerSnap.exists)throw Error("Player profile not found.");const owned=playerSnap.data().discovered||[];if(owned.some(x=>String(x).toLowerCase()===element.toLowerCase()))throw Error(n+" already has "+element+".");await playerRef.update({discovered:firebase.firestore.FieldValue.arrayUnion(element),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});if(targetUid===firebaseUser.uid){discovered.add(element);save();renderElements();}msg=`🎁 Added ${element} to ${n}’s cloud inventory!`;}
   else if(sub==="/givepet"||sub==="/gp"){
+   if(!isOwnerUser())throw Error("Only the OWNER can use /givepet.");
    const playerName=target(),petId=(target()||"").toLowerCase(),mutationArg=(target()||"none").toLowerCase(),levelArg=target()||"1";
    if(!playerName||!petId)throw Error("Usage: /givepet [player-name] [pet-id] [mutation|all|none] [level]");
    if(!firebaseUser||!db)throw Error("Sign in to Firebase first.");
@@ -1680,7 +1681,8 @@ const pets=[
 {id:"dragon",name:"Treasure Dragon",emoji:"🐲",rarity:"Epic",luck:.35},
 {id:"phoenix",name:"Golden Phoenix",emoji:"🔥",rarity:"Legendary",luck:.55},
 {id:"cosmic",name:"Cosmic Kitsune",emoji:"🦊",rarity:"Mythic",luck:.8},
-{id:"infinity",name:"Infinity Spirit",emoji:"♾️",rarity:"Transcendent",luck:1.2}
+{id:"infinity",name:"Infinity Spirit",emoji:"♾️",rarity:"Transcendent",luck:1.2},
+{id:"uncreatedsovereign",name:"The Uncreated Sovereign",emoji:"👑",rarity:"Boundless",luck:50}
 ];
 const eggs=[
 {id:"basic",name:"🌱 Basic Egg",cost:250,odds:[["slime",55],["fox",27],["owl",13],["dragon",4],["phoenix",1]]},
@@ -1719,7 +1721,11 @@ const mutationTypes = [
  {id:"corrupted",name:"Corrupted",emoji:"☣️",boost:2},
  {id:"celestial",name:"Celestial",emoji:"👑",boost:3},
  {id:"prismatic-plus",name:"Prismatic+",emoji:"🌈",boost:5},
- {id:"infinite",name:"Infinite",emoji:"♾️",boost:10}
+ {id:"infinite",name:"Infinite",emoji:"♾️",boost:10},
+ {id:"infinity",name:"Infinity",emoji:"🌀",boost:15},
+ {id:"eternal",name:"Eternal",emoji:"⏳",boost:20},
+ {id:"boundless",name:"Boundless",emoji:"🌌",boost:30},
+ {id:"uncreated",name:"Uncreated",emoji:"👁️",boost:50}
 ];
 function renderPetMachines(){
  const owned=multi.pets.filter(p=>pets.some(d=>d.id===p.id));
