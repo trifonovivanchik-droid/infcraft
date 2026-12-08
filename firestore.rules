@@ -36,13 +36,14 @@ service cloud.firestore {
     }
     function validPlayerData(data) {
       return data.keys().hasOnly([
-        'name', 'prefix', 'discovered', 'firstDiscoveries',
+        'name', 'prefix', 'coins', 'discovered', 'firstDiscoveries',
         'workspaceItems', 'nextId', 'totalPlayMs', 'unlockedBadges',
         'createdAt', 'updatedAt', 'catalogAllUnlocked', 'expansion', 'multiverse'
       ])
       && validPlayerName(data.name)
       && data.prefix is string
       && data.prefix.size() <= 30
+      && data.coins is int && data.coins >= 0 && data.coins <= 1000000000
       && data.discovered is list
       && data.firstDiscoveries is list
       && data.workspaceItems is list
