@@ -820,7 +820,7 @@ async function reserveNameAndCreateProfile(user,name){
   const snap=await tx.get(nameRef);
   if(snap.exists)throw new Error("That player name is already taken.");
   tx.set(nameRef,{uid:user.uid,name:name,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-  tx.set(db.collection("players").doc(user.uid),{name,prefix:"",discovered:[...starter],firstDiscoveries:[],workspaceItems:[],nextId:1,totalPlayMs:0,unlockedBadges:[],createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  tx.set(db.collection("players").doc(user.uid),{name,prefix:"",coins:Math.max(0,Math.floor(Number(chestData.coins)||0)),discovered:[...starter],firstDiscoveries:[],workspaceItems:[],nextId:1,totalPlayMs:0,unlockedBadges:[],createdAt:firebase.firestore.FieldValue.serverTimestamp()});
  });
 }
 async function loadCloudProfile(user){
