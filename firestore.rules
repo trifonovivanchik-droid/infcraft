@@ -43,7 +43,7 @@ service cloud.firestore {
       && validPlayerName(data.name)
       && data.prefix is string
       && data.prefix.size() <= 30
-      && data.coins is int && data.coins >= 0 && data.coins <= 1000000000
+      && data.coins is int && data.coins >= 0 && data.coins <= 9007199254740991
       && data.discovered is list
       && data.firstDiscoveries is list
       && data.workspaceItems is list
@@ -85,7 +85,7 @@ service cloud.firestore {
         && request.resource.data.discovered is list
         && request.resource.data.discovered.size() <= 10000
         && request.resource.data.updatedAt is timestamp
-        && (!('coins' in request.resource.data) || (request.resource.data.coins is int && request.resource.data.coins >= 0 && request.resource.data.coins <= 1000000000))
+        && (!('coins' in request.resource.data) || (request.resource.data.coins is int && request.resource.data.coins >= 0 && request.resource.data.coins <= 9007199254740991))
         && (!('prefix' in request.resource.data) || (request.resource.data.prefix is string && request.resource.data.prefix.size() <= 30))
         && (!('firstDiscoveries' in request.resource.data) || (request.resource.data.firstDiscoveries is list && request.resource.data.firstDiscoveries.size() <= 10000))
         && (!('catalogAllUnlocked' in request.resource.data) || request.resource.data.catalogAllUnlocked is bool)
