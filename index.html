@@ -958,8 +958,12 @@ async function runInfCommand(raw){
    const petData=window.__infcraftBuildAdminPet(petId,mutationArg,level);
    if(!petData)throw Error("Unknown pet or mutation. Use pet IDs: slime, fox, owl, dragon, phoenix, cosmic, infinity, slimefox, twilight, stormwing, inferno, starphoenix, omnikit. Mutations: lucky, fiery, cosmic, prismatic, all, none.");
    let targetUid=null;
-   const ns=await db.collection("usernames").doc(playerName.toLowerCase()).get();
-   if(ns.exists&&typeof ns.data().uid==="string")targetUid=ns.data().uid;
+   // Allow the authenticated OWNER to give a pet to their own account; protect every other OWNER target.
+   if(isOwnerUser()&&playerName.trim().toLowerCase()===String(profile.name||"").trim().toLowerCase())targetUid=firebaseUser.uid;
+   if(!targetUid){
+    const ns=await db.collection("usernames").doc(playerName.toLowerCase()).get();
+    if(ns.exists&&typeof ns.data().uid==="string")targetUid=ns.data().uid;
+   }
    if(!targetUid){
     const exact=await db.collection("players").where("name","==",playerName).limit(1).get();
     if(!exact.empty)targetUid=exact.docs[0].id;
@@ -971,7 +975,7 @@ async function runInfCommand(raw){
    }
    if(!targetUid)throw Error("Player not found. Check the account username shown in the game profile. If this player has never created a cloud account, they cannot receive pets yet.");
    if(typeof targetUid!=="string"||!targetUid)throw Error("Player account record is invalid.");
-    await protectOwnerTarget(targetUid);
+    if(targetUid!==firebaseUser.uid)await protectOwnerTarget(targetUid);
    const playerRef=db.collection("players").doc(targetUid),playerSnap=await playerRef.get();
    if(!playerSnap.exists)throw Error("Player profile not found.");
    const data=playerSnap.data(),mv=data.multiverse&&typeof data.multiverse==="object"?data.multiverse:{};
