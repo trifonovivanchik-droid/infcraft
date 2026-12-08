@@ -958,8 +958,12 @@ async function runInfCommand(raw){
    const petData=window.__infcraftBuildAdminPet(petId,mutationArg,level);
    if(!petData)throw Error("Unknown pet or mutation. Use pet IDs: slime, fox, owl, dragon, phoenix, cosmic, infinity, slimefox, twilight, stormwing, inferno, starphoenix, omnikit. Mutations: lucky, fiery, cosmic, prismatic, all, none.");
    let targetUid=null;
-   // Allow the authenticated OWNER to give a pet to their own account; protect every other OWNER target.
-   if(isOwnerUser()&&playerName.trim().toLowerCase()===String(profile.name||"").trim().toLowerCase())targetUid=firebaseUser.uid;
+   // OWNER self-target aliases must resolve to the currently signed-in OWNER UID, not a stale username index entry.
+   const requestedPetTarget=playerName.trim().toLowerCase();
+   const isSelfPetTarget=["me","self","myself"].includes(requestedPetTarget)
+    ||requestedPetTarget===String(profile.name||"").trim().toLowerCase()
+    ||isOwnerName(playerName);
+   if(isOwnerUser()&&isSelfPetTarget)targetUid=firebaseUser.uid;
    if(!targetUid){
     const ns=await db.collection("usernames").doc(playerName.toLowerCase()).get();
     if(ns.exists&&typeof ns.data().uid==="string")targetUid=ns.data().uid;
