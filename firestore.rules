@@ -81,10 +81,11 @@ service cloud.firestore {
       ) || (
         isGameOwner()
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['discovered', 'updatedAt', 'prefix', 'firstDiscoveries', 'catalogAllUnlocked', 'multiverse'])
+          .hasOnly(['discovered', 'updatedAt', 'prefix', 'firstDiscoveries', 'catalogAllUnlocked', 'multiverse', 'coins'])
         && request.resource.data.discovered is list
         && request.resource.data.discovered.size() <= 10000
         && request.resource.data.updatedAt is timestamp
+        && (!('coins' in request.resource.data) || (request.resource.data.coins is int && request.resource.data.coins >= 0 && request.resource.data.coins <= 1000000000))
         && (!('prefix' in request.resource.data) || (request.resource.data.prefix is string && request.resource.data.prefix.size() <= 30))
         && (!('firstDiscoveries' in request.resource.data) || (request.resource.data.firstDiscoveries is list && request.resource.data.firstDiscoveries.size() <= 10000))
         && (!('catalogAllUnlocked' in request.resource.data) || request.resource.data.catalogAllUnlocked is bool)
