@@ -1666,7 +1666,7 @@ const MULTI_KEY="infcraft_multiverse_v1";
 let multi={pets:[],equipped:null,artifacts:[],kingdom:0,prestige:0,dimension:"Origin",survival:{wood:0,stone:0,crystal:0},lastDaily:"",lastEvent:"",lastMeteor:0,corruption:0,marketDay:"",marketStock:[]};
 try{multi={...multi,...JSON.parse(localStorage.getItem(MULTI_KEY)||"{}")};}catch(e){}
 function saveMulti(){localStorage.setItem(MULTI_KEY,JSON.stringify(multi));if(typeof queueCloudSave==="function")queueCloudSave();}
-function petLuck(){return Math.min(5,multi.pets.reduce((sum,owned)=>{const pet=pets.find(p=>p.id===owned.id);return sum+(pet?pet.luck*(1+((owned.level||1)-1)*.12)+(owned.mutationBonus||0):0);},0));}
+function petLuck(){return Math.min(50,multi.pets.reduce((sum,owned)=>{const pet=pets.find(p=>p.id===owned.id);return sum+(pet?pet.luck*(1+((owned.level||1)-1)*.12)+(owned.mutationBonus||0):0);},0));}
 function luckMultiplier(){return 1+petLuck();}
 function luckyPick(entries){const weights=entries.map(x=>Math.max(.01,x[1])*(1+(x[2]||0)*petLuck()));let roll=Math.random()*weights.reduce((a,b)=>a+b,0);for(let i=0;i<entries.length;i++){roll-=weights[i];if(roll<=0)return entries[i][0];}return entries[entries.length-1][0];}
 const pets=[
@@ -1708,7 +1708,14 @@ const mutationTypes = [
  {id:"lucky",name:"Lucky",emoji:"🍀",boost:.18},
  {id:"fiery",name:"Fiery",emoji:"🔥",boost:.22},
  {id:"cosmic",name:"Cosmic",emoji:"🌌",boost:.3},
- {id:"prismatic",name:"Prismatic",emoji:"🌈",boost:.4}
+ {id:"prismatic",name:"Prismatic",emoji:"🌈",boost:.4},
+ {id:"infernal",name:"Infernal",emoji:"🔥",boost:.5},
+ {id:"frozen",name:"Frozen",emoji:"❄️",boost:.75},
+ {id:"galactic",name:"Galactic",emoji:"🌌",boost:1.2},
+ {id:"corrupted",name:"Corrupted",emoji:"☣️",boost:2},
+ {id:"celestial",name:"Celestial",emoji:"👑",boost:3},
+ {id:"prismatic-plus",name:"Prismatic+",emoji:"🌈",boost:5},
+ {id:"infinite",name:"Infinite",emoji:"♾️",boost:10}
 ];
 function renderPetMachines(){
  const owned=multi.pets.filter(p=>pets.some(d=>d.id===p.id));
