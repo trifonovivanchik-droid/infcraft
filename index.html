@@ -1671,7 +1671,8 @@ const MULTI_KEY="infcraft_multiverse_v1";
 let multi={pets:[],equipped:null,artifacts:[],kingdom:0,prestige:0,dimension:"Origin",survival:{wood:0,stone:0,crystal:0},lastDaily:"",dailyStreak:0,lastLoginReward:"",lastEvent:"",lastMeteor:0,corruption:0,marketDay:"",marketStock:[]};
 try{multi={...multi,...JSON.parse(localStorage.getItem(MULTI_KEY)||"{}")};}catch(e){}
 function saveMulti(){localStorage.setItem(MULTI_KEY,JSON.stringify(multi));if(typeof queueCloudSave==="function")queueCloudSave();}
-function petLuck(){return Math.min(50,multi.pets.reduce((sum,owned)=>{const pet=pets.find(p=>p.id===owned.id);return sum+(pet?pet.luck*(1+((owned.level||1)-1)*.12)+(owned.mutationBonus||0):0);},0));}
+function mutationLuckMultiplier(owned){return (Array.isArray(owned.mutations)?owned.mutations:[]).reduce((mult,m)=>mult*(1+Math.max(0,Number(m.boost)||0)),1);}
+function petLuck(){return multi.pets.reduce((sum,owned)=>{const pet=pets.find(p=>p.id===owned.id);if(!pet)return sum;const levelFactor=1+((owned.level||1)-1)*.12;const powerFactor=Number(pet.powerMultiplier)||1;return sum+pet.luck*levelFactor*powerFactor*mutationLuckMultiplier(owned);},0);}
 function luckMultiplier(){return 1+petLuck();}
 function luckyPick(entries){const weights=entries.map(x=>Math.max(.01,x[1])*(1+(x[2]||0)*petLuck()));let roll=Math.random()*weights.reduce((a,b)=>a+b,0);for(let i=0;i<entries.length;i++){roll-=weights[i];if(roll<=0)return entries[i][0];}return entries[entries.length-1][0];}
 const pets=[
@@ -1682,7 +1683,7 @@ const pets=[
 {id:"phoenix",name:"Golden Phoenix",emoji:"🔥",rarity:"Legendary",luck:.55},
 {id:"cosmic",name:"Cosmic Kitsune",emoji:"🦊",rarity:"Mythic",luck:.8},
 {id:"infinity",name:"Infinity Spirit",emoji:"♾️",rarity:"Transcendent",luck:1.2},
-{id:"uncreatedsovereign",name:"The Uncreated Sovereign",emoji:"👑",rarity:"Boundless",luck:50}
+{id:"uncreatedsovereign",name:"The Uncreated Sovereign",emoji:"👑",rarity:"Boundless",luck:50,powerMultiplier:10000}
 ];
 const eggs=[
 {id:"basic",name:"🌱 Basic Egg",cost:250,odds:[["slime",55],["fox",27],["owl",13],["dragon",4],["phoenix",1]]},
@@ -1711,21 +1712,21 @@ const petFusionRecipes = [
 ];
 petFusionRecipes.forEach(f=>{if(!pets.some(p=>p.id===f.id))pets.push({...f});});
 const mutationTypes = [
- {id:"lucky",name:"Lucky",emoji:"🍀",boost:.18},
- {id:"fiery",name:"Fiery",emoji:"🔥",boost:.22},
- {id:"cosmic",name:"Cosmic",emoji:"🌌",boost:.3},
- {id:"prismatic",name:"Prismatic",emoji:"🌈",boost:.4},
- {id:"infernal",name:"Infernal",emoji:"🔥",boost:.5},
- {id:"frozen",name:"Frozen",emoji:"❄️",boost:.75},
- {id:"galactic",name:"Galactic",emoji:"🌌",boost:1.2},
- {id:"corrupted",name:"Corrupted",emoji:"☣️",boost:2},
- {id:"celestial",name:"Celestial",emoji:"👑",boost:3},
- {id:"prismatic-plus",name:"Prismatic+",emoji:"🌈",boost:5},
- {id:"infinite",name:"Infinite",emoji:"♾️",boost:10},
- {id:"infinity",name:"Infinity",emoji:"🌀",boost:15},
- {id:"eternal",name:"Eternal",emoji:"⏳",boost:20},
- {id:"boundless",name:"Boundless",emoji:"🌌",boost:30},
- {id:"uncreated",name:"Uncreated",emoji:"👁️",boost:50}
+ {id:"lucky",name:"Lucky",emoji:"🍀",boost:.18,multiplier:1.18},
+ {id:"fiery",name:"Fiery",emoji:"🔥",boost:.22,multiplier:1.22},
+ {id:"cosmic",name:"Cosmic",emoji:"🌌",boost:.3,multiplier:1.30},
+ {id:"prismatic",name:"Prismatic",emoji:"🌈",boost:.4,multiplier:1.40},
+ {id:"infernal",name:"Infernal",emoji:"🔥",boost:.5,multiplier:1.50},
+ {id:"frozen",name:"Frozen",emoji:"❄️",boost:.75,multiplier:1.75},
+ {id:"galactic",name:"Galactic",emoji:"🌌",boost:1.2,multiplier:2.20},
+ {id:"corrupted",name:"Corrupted",emoji:"☣️",boost:2,multiplier:3.00},
+ {id:"celestial",name:"Celestial",emoji:"👑",boost:3,multiplier:4.00},
+ {id:"prismatic-plus",name:"Prismatic+",emoji:"🌈",boost:5,multiplier:6.00},
+ {id:"infinite",name:"Infinite",emoji:"♾️",boost:10,multiplier:11.00},
+ {id:"infinity",name:"Infinity",emoji:"🌀",boost:15,multiplier:16.00},
+ {id:"eternal",name:"Eternal",emoji:"⏳",boost:20,multiplier:21.00},
+ {id:"boundless",name:"Boundless",emoji:"🌌",boost:30,multiplier:31.00},
+ {id:"uncreated",name:"Uncreated",emoji:"👁️",boost:50,multiplier:51.00}
 ];
 function renderPetMachines(){
  const owned=multi.pets.filter(p=>pets.some(d=>d.id===p.id));
@@ -1764,7 +1765,7 @@ $("multiStats").innerHTML="<b>🍀 Total luck: x"+(1+totalLuck()).toFixed(2)+"</
 const loginDay=new Date().toLocaleDateString("en-CA");
 $("dailyRewardInfo").innerHTML="<b>🎁 Daily Login Rewards</b><p>7-day streak: "+(multi.dailyStreak||0)+"/7</p><p>Claim once per day. Day 7 gives a Legendary reward.</p><button class=\"primary\" id=\"claimLoginReward\" "+(multi.lastLoginReward===loginDay?"disabled":"")+">"+(multi.lastLoginReward===loginDay?"Claimed today ✓":"Claim daily reward")+"</button>";
 $("petList").innerHTML=eggs.map(e=>'<div class="quest-row"><b>'+e.name+'</b><p>Cost: 🪙 '+e.cost+'</p><small>'+e.odds.map(o=>pets.find(p=>p.id===o[0]).name+": "+o[1]+"%").join(" · ")+'</small><br><button class="primary" data-egg="'+e.id+'">Hatch egg</button></div>').join("")+
-'<h3>🐾 Your pets</h3>'+ (multi.pets.length?multi.pets.map(p=>{const d=pets.find(x=>x.id===p.id);return '<div class="quest-row"><b>'+d.emoji+' '+d.name+' · '+d.rarity+'</b><p>Level '+(p.level||1)+' · Luck +'+Math.round(d.luck*(1+((p.level||1)-1)*.12)*100)+'%</p>'+((p.mutations||[]).length?'<p>Mutations: '+p.mutations.map(m=>m.emoji+' '+m.name).join(' · ')+'</p>':'')+'<button class="'+(multi.equipped===p.id?"primary":"secondary")+'" data-equip="'+p.id+'">'+(multi.equipped===p.id?"Equipped ✓":"Equip")+'</button></div>';}).join(""):"<p>No pets yet. Hatch an egg!</p>");
+'<h3>🐾 Your pets</h3>'+ (multi.pets.length?multi.pets.map(p=>{const d=pets.find(x=>x.id===p.id);const mutationMult=mutationLuckMultiplier(p);const petPower=(d.luck*(1+((p.level||1)-1)*.12)*(Number(d.powerMultiplier)||1)*mutationMult);return '<div class="quest-row"><b>'+d.emoji+' '+d.name+' · '+d.rarity+'</b><p>Level '+(p.level||1)+' · Luck x'+(1+petPower).toLocaleString(undefined,{maximumFractionDigits:2})+'</p>'+((p.mutations||[]).length?'<p>Mutations: '+p.mutations.map(m=>m.emoji+' '+m.name+' (x'+(1+(Number(m.boost)||0)).toFixed(2)+' luck)').join(' · ')+'</p>':'')+'<button class="'+(multi.equipped===p.id?"primary":"secondary")+'" data-equip="'+p.id+'">'+(multi.equipped===p.id?"Equipped ✓":"Equip")+'</button></div>';}).join(""):"<p>No pets yet. Hatch an egg!</p>");
 renderPetMachines();
 $("artifactList").innerHTML="<h3>🏺 Artifacts</h3>"+(multi.artifacts.length?multi.artifacts.map(n=>{const a=artifacts.find(x=>x.name===n);return '<div class="quest-row">'+a.emoji+" <b>"+a.name+"</b> — "+a.desc+"</div>";}).join(""):"<p>No artifacts found yet. Explore dungeons and meteor showers.</p>");
 $("dimensionList").innerHTML=dimensionDefs.map(d=>'<div class="world-card"><b>'+d.emoji+" "+d.name+'</b><p>'+d.desc+'</p><small>Unlock: '+d.need+' discoveries</small><br><button class="'+(multi.dimension===d.id?"primary":"secondary")+'" data-dimension="'+d.id+'" '+(discovered.size<d.need?"disabled":"")+'>'+(multi.dimension===d.id?"Exploring ✓":"Travel")+'</button></div>').join("");
