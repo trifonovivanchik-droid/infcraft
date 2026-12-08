@@ -1663,7 +1663,7 @@ $("closeUnwritten").addEventListener("click",()=>{$("unwrittenModal").style.disp
 /* INFINITY CRAFT — MULTIVERSE UPDATE */
 (function(){
 const MULTI_KEY="infcraft_multiverse_v1";
-let multi={pets:[],equipped:null,artifacts:[],kingdom:0,prestige:0,dimension:"Origin",survival:{wood:0,stone:0,crystal:0},lastDaily:"",lastEvent:"",lastMeteor:0,corruption:0,marketDay:"",marketStock:[]};
+let multi={pets:[],equipped:null,artifacts:[],kingdom:0,prestige:0,dimension:"Origin",survival:{wood:0,stone:0,crystal:0},lastDaily:"",dailyStreak:0,lastLoginReward:"",lastEvent:"",lastMeteor:0,corruption:0,marketDay:"",marketStock:[]};
 try{multi={...multi,...JSON.parse(localStorage.getItem(MULTI_KEY)||"{}")};}catch(e){}
 function saveMulti(){localStorage.setItem(MULTI_KEY,JSON.stringify(multi));if(typeof queueCloudSave==="function")queueCloudSave();}
 function petLuck(){return Math.min(50,multi.pets.reduce((sum,owned)=>{const pet=pets.find(p=>p.id===owned.id);return sum+(pet?pet.luck*(1+((owned.level||1)-1)*.12)+(owned.mutationBonus||0):0);},0));}
@@ -1782,6 +1782,23 @@ function maybeArtifact(chance){if(Math.random()<Math.min(.95,chance*(1+totalLuck
 function dungeonRun(){const cost=100;if(chestData.coins<cost){showToast("You need 100 coins to enter the dungeon.");return;}chestData.coins-=cost;saveChestData();const wins=Math.random()<(0.55+Math.min(.35,totalLuck()*.15));if(!wins){showToast("👾 Dungeon challenge failed. Try again with better luck!");renderMulti();return;}const reward=grantRandomElement("Rare");if(Math.random()<.5){multi.mutationEnergy=(multi.mutationEnergy||0)+1;showToast("☣️ Found 1 Mutation Energy!");}const bonus=Math.round(250*(1+totalLuck()));addChestCoins(bonus);maybeArtifact(.22);awardXP(120,"Dungeon cleared");showToast("⚔️ Dungeon cleared! "+(reward||"Bonus coins")+" · +"+bonus+" coins");renderMulti();}
 function gather(){const type=["wood","stone","crystal"][Math.floor(Math.random()*3)];const amount=1+Math.floor(Math.random()*(1+luckMultiplier()));multi.survival[type]+=amount;saveMulti();renderMulti();showToast("⛏️ Gathered "+amount+" "+type+"!");}
 function marketBuy(){if(chestData.coins<300){showToast("Not enough coins!");return;}chestData.coins-=300;saveChestData();const reward=grantRandomElement("Rare");maybeArtifact(.12);showToast(reward?"🛒 Trader sold you "+reward+"!":"🛒 No new element available. Coins spent.");renderMulti();}
+function claimLoginReward(){
+ const day=new Date().toLocaleDateString("en-CA");
+ if(multi.lastLoginReward===day){showToast("Already claimed today.");return;}
+ const previous=multi.lastLoginReward;
+ const todayDate=new Date(day+"T00:00:00");
+ const previousDate=previous?new Date(previous+"T00:00:00"):null;
+ const gap=previousDate?Math.round((todayDate-previousDate)/86400000):0;
+ multi.dailyStreak=gap===1?Math.min(7,(multi.dailyStreak||0)+1):1;
+ multi.lastLoginReward=day;
+ const rewards=[{coins:250,message:"+250 coins"},{energy:1,message:"+1 Mutation Energy"},{coins:500,message:"+500 coins"},{rarity:"Rare",message:"Rare element"},{coins:1000,message:"+1,000 coins"},{energy:2,message:"+2 Mutation Energy"},{coins:1500,rarity:"Legendary",message:"Legendary element + 1,500 coins"}];
+ const reward=rewards[multi.dailyStreak-1]||rewards[0];
+ if(reward.coins)addChestCoins(reward.coins);
+ if(reward.energy)multi.mutationEnergy=(multi.mutationEnergy||0)+reward.energy;
+ const element=reward.rarity?grantRandomElement(reward.rarity):null;
+ saveMulti();renderMulti();bindMulti();
+ showToast("Day "+multi.dailyStreak+"/7: "+reward.message+(element?" · "+element:""));
+}
 function eventClaim(){const day=new Date().toLocaleDateString("en-CA");if(multi.lastEvent===day){showToast("Today's world event reward is already claimed.");return;}multi.lastEvent=day;const coins=Math.round(500*(1+totalLuck()));addChestCoins(coins);const reward=grantRandomElement("Epic");maybeArtifact(.3);saveMulti();showToast("🌍 World event reward: +"+coins+" coins"+(reward?" · "+reward:""));renderMulti();}
 function meteor(){if(Date.now()-multi.lastMeteor<60000){showToast("Meteor shower is recharging. Try again in a minute.");return;}multi.lastMeteor=Date.now();const reward=grantRandomElement("Epic");addChestCoins(Math.round(200*(1+totalLuck())));maybeArtifact(.18);saveMulti();showToast("☄️ Meteor shower! "+(reward||"Coins")+" discovered.");renderMulti();}
 function eclipse(){if(multi.corruption>=10){showToast("The eclipse meter is full. Explore another dimension!");return;}multi.corruption++;const reward=grantRandomElement("Legendary");saveMulti();showToast("🌑 Eclipse energy "+multi.corruption+"/10"+(reward?" · Corrupted discovery: "+reward:""));renderMulti();}
