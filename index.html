@@ -803,7 +803,7 @@ function rarity(name){const generatedRarity=catalogRarity(name);if(generatedRari
 function rarityHTML(name){const r=rarity(name);return `<span class="rarity ${r}">${r}</span>`;}
 
 function saveProfile(){localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));queueCloudSave();}
-function cloudPayload(){return {name:profile.name,prefix:profile.prefix||"",discovered:[...discovered],firstDiscoveries:[...firstDiscoveries],workspaceItems,nextId,totalPlayMs:currentPlayMs(),unlockedBadges:[...unlockedBadges],catalogAllUnlocked,expansion:{xp:expansion.xp,claimed:[...expansion.claimed],questDay:expansion.questDay,questProgress:{...expansion.questProgress},world:expansion.world},...(window.__infcraftGetMultiverse?{multiverse:window.__infcraftGetMultiverse()}:{}),updatedAt:firebase.firestore.FieldValue.serverTimestamp()};}
+function cloudPayload(){return {name:profile.name,prefix:profile.prefix||"",coins:Math.max(0,Math.floor(Number(chestData.coins)||0)),discovered:[...discovered],firstDiscoveries:[...firstDiscoveries],workspaceItems,nextId,totalPlayMs:currentPlayMs(),unlockedBadges:[...unlockedBadges],catalogAllUnlocked,expansion:{xp:expansion.xp,claimed:[...expansion.claimed],questDay:expansion.questDay,questProgress:{...expansion.questProgress},world:expansion.world},...(window.__infcraftGetMultiverse?{multiverse:window.__infcraftGetMultiverse()}:{}),updatedAt:firebase.firestore.FieldValue.serverTimestamp()};}
 function queueCloudSave(){
  if(!firebaseUser)return;
  clearTimeout(cloudSaveTimer);
@@ -841,6 +841,10 @@ async function loadCloudProfile(user){
    setAuthStatus("☁️ Cloud profile created from this device's save.");
   }
   const d=snap.data();
+  // Cloud wallet is authoritative once it exists; otherwise migrate this device's legacy balance.
+  if(Number.isSafeInteger(d.coins)&&d.coins>=0)chestData.coins=d.coins;
+  else chestData.coins=Math.max(0,Math.floor(Number(chestData.coins)||0));
+  saveChestData();updateChestWallet();
   profile={...profile,name:d.name||profile.name,prefix:d.prefix||""};saveProfileLocalOnly();
   if(Array.isArray(d.discovered))discovered=new Set([...starter,...d.discovered]);
   if(d.catalogAllUnlocked===true)catalogAllUnlocked=true;
@@ -1589,7 +1593,7 @@ function rollBoundlessDrop(){
 }
 let chestData={coins:0,opened:0,unwrittenStep:0,unwrittenClaimed:false};
 try{chestData={...chestData,...JSON.parse(localStorage.getItem(CHEST_KEY)||"{}")};}catch(e){}
-function saveChestData(){localStorage.setItem(CHEST_KEY,JSON.stringify(chestData));}
+function saveChestData(){localStorage.setItem(CHEST_KEY,JSON.stringify(chestData));if(firebaseUser)queueCloudSave();}
 function updateChestWallet(){if($("chestWallet"))$("chestWallet").innerHTML='<span class="currency-pill">🪙 '+chestData.coins.toLocaleString()+' coins</span> · Opened: '+chestData.opened;}
 function addChestCoins(n){chestData.coins+=n;saveChestData();updateChestWallet();}
 const chestDefs=[
