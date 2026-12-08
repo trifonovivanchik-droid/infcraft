@@ -956,7 +956,7 @@ async function runInfCommand(raw){
    const level=Math.max(1,Math.min(1000,Number.parseInt(levelArg,10)||1));
    if(!window.__infcraftBuildAdminPet)throw Error("Pet system is not ready. Reload the game and try again.");
    const petData=window.__infcraftBuildAdminPet(petId,mutationArg,level);
-   if(!petData)throw Error("Unknown pet or mutation. Use pet IDs: slime, fox, owl, dragon, phoenix, cosmic, infinity, slimefox, twilight, stormwing, inferno, starphoenix, omnikit. Mutations: lucky, fiery, cosmic, prismatic, all, none.");
+   if(!petData)throw Error("Unknown pet or mutation. Use pet IDs: slime, fox, owl, dragon, phoenix, cosmic, infinity, slimefox, twilight, stormwing, inferno, starphoenix, omnikit, uncreatedsovereign, omnigenesis. Mutations: lucky, fiery, cosmic, prismatic, energy, all, none.");
    let targetUid=null;
    // OWNER self-target aliases must resolve to the currently signed-in OWNER UID, not a stale username index entry.
    const requestedPetTarget=playerName.trim().toLowerCase();
@@ -1716,7 +1716,8 @@ const petFusionRecipes = [
  {a:"owl",b:"dragon",id:"stormwing",name:"Stormwing",emoji:"🌩️",rarity:"Legendary",luck:.72},
  {a:"dragon",b:"phoenix",id:"inferno",name:"Inferno Phoenix",emoji:"🔥",rarity:"Mythic",luck:1.05},
  {a:"phoenix",b:"cosmic",id:"starphoenix",name:"Astral Phoenix",emoji:"🌌",rarity:"Transcendent",luck:1.45},
- {a:"cosmic",b:"infinity",id:"omnikit",name:"Omni Kitsune",emoji:"♾️",rarity:"Transcendent",luck:1.8}
+ {a:"cosmic",b:"infinity",id:"omnikit",name:"Omni Kitsune",emoji:"♾️",rarity:"Transcendent",luck:1.8},
+ {a:"omnikit",b:"uncreatedsovereign",id:"omnigenesis",name:"Omni Genesis Sovereign",emoji:"🌌",rarity:"Paradox",luck:1000,powerMultiplier:100000}
 ];
 petFusionRecipes.forEach(f=>{if(!pets.some(p=>p.id===f.id))pets.push({...f});});
 const mutationTypes = [
@@ -1734,7 +1735,8 @@ const mutationTypes = [
  {id:"infinity",name:"Infinity",emoji:"🌀",boost:15,multiplier:16.00},
  {id:"eternal",name:"Eternal",emoji:"⏳",boost:20,multiplier:21.00},
  {id:"boundless",name:"Boundless",emoji:"🌌",boost:30,multiplier:31.00},
- {id:"uncreated",name:"Uncreated",emoji:"👁️",boost:50,multiplier:51.00}
+ {id:"uncreated",name:"Uncreated",emoji:"👁️",boost:50,multiplier:51.00},
+ {id:"energy",name:"Energy",emoji:"⚡",boost:99,multiplier:100.00}
 ];
 function renderPetMachines(){
  const owned=multi.pets.filter(p=>pets.some(d=>d.id===p.id));
