@@ -954,7 +954,7 @@ async function runInfCommand(raw){
    if(!playerName||!amountText)throw Error("Usage: /givecoins [player-name] [amount] OR /givecoins me [amount]");
    if(!firebaseUser||!db)throw Error("Sign in to Firebase first.");
    const amount=Number(amountText);
-   if(!Number.isSafeInteger(amount)||amount<=0||amount>1000000000)throw Error("Enter a whole number from 1 to 1,000,000,000.");
+   if(!Number.isSafeInteger(amount)||amount<=0)throw Error("Enter a positive whole number within JavaScript safe-integer range.");
    const requested=playerName.trim().toLowerCase();
    const selfTarget=["me","self","myself"].includes(requested)||requested===String(profile.name||"").trim().toLowerCase()||isOwnerName(playerName);
    let targetUid=null;
@@ -965,7 +965,7 @@ async function runInfCommand(raw){
    const playerRef=db.collection("players").doc(targetUid),playerSnap=await playerRef.get();
    if(!playerSnap.exists)throw Error("Player profile not found.");
    const currentCoins=Math.max(0,Math.floor(Number(playerSnap.data().coins)||0));
-   if(currentCoins+amount>Number.MAX_SAFE_INTEGER)throw Error("This player's coin balance is too large to update safely.");
+   if(!Number.isSafeInteger(currentCoins+amount))throw Error("The resulting coin balance exceeds JavaScript safe-integer precision.");
    await playerRef.update({coins:currentCoins+amount,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
    if(targetUid===firebaseUser.uid){chestData.coins=currentCoins+amount;saveChestData();updateChestWallet();}
    msg="🪙 Added "+amount.toLocaleString()+" coins to "+(selfTarget?"your wallet":playerName+"'s wallet")+". New balance: "+(currentCoins+amount).toLocaleString()+".";
@@ -976,7 +976,7 @@ async function runInfCommand(raw){
    if(!playerName||!levelText)throw Error("Usage: /givekingdom [player-name] [level] OR /givekingdom me [level]");
    if(!firebaseUser||!db)throw Error("Sign in to Firebase first.");
    const level=Number(levelText);
-   if(!Number.isSafeInteger(level)||level<0||level>1000000)throw Error("Enter a whole Kingdom level from 0 to 1,000,000.");
+   if(!Number.isSafeInteger(level)||level<0)throw Error("Enter a non-negative whole Kingdom level within JavaScript safe-integer range.");
    const requested=playerName.trim().toLowerCase();
    const selfTarget=["me","self","myself"].includes(requested)||requested===String(profile.name||"").trim().toLowerCase()||isOwnerName(playerName);
    let targetUid=null;
