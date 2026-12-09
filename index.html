@@ -821,7 +821,14 @@ async function reserveNameAndCreateProfile(user,name){
   if(snap.exists)throw new Error("That player name is already taken.");
   tx.set(nameRef,{uid:user.uid,name:name,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
   tx.set(db.collection("players").doc(user.uid),{name,prefix:"",coins:Math.max(0,Math.floor(Number(chestData.coins)||0)),discovered:[...starter],firstDiscoveries:[],workspaceItems:[],nextId:1,totalPlayMs:0,unlockedBadges:[],createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  tx.set(db.collection("accounts").doc(user.uid),{name,mail:user.email});
  });
+}
+async function ensureAccountRecord(user,name){
+ if(!user||!user.uid||!user.email||!/^[A-Za-z0-9_]{3,20}$/.test(name||""))return;
+ const accountRef=db.collection("accounts").doc(user.uid);
+ const accountSnap=await accountRef.get();
+ if(!accountSnap.exists)await accountRef.set({name,mail:user.email});
 }
 async function loadCloudProfile(user){
  try{
@@ -846,6 +853,7 @@ async function loadCloudProfile(user){
   else chestData.coins=Math.max(0,Math.floor(Number(chestData.coins)||0));
   saveChestData();updateChestWallet();
   profile={...profile,name:d.name||profile.name,prefix:d.prefix||""};saveProfileLocalOnly();
+  await ensureAccountRecord(user,profile.name);
   if(Array.isArray(d.discovered))discovered=new Set([...starter,...d.discovered]);
   if(d.catalogAllUnlocked===true)catalogAllUnlocked=true;
   if(Array.isArray(d.firstDiscoveries))firstDiscoveries=new Set(d.firstDiscoveries);
