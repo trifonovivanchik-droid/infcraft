@@ -251,8 +251,8 @@ body[data-theme="dark"] #chatModal .chat-muted,body[data-theme="purple"] #chatMo
         <button class="primary" id="giveItem">Give</button>
       </div>
       <p><b>Owner command</b></p>
-      <button class="primary" id="giveAllItems" style="width:100%">⚡ GIVE ALL ELEMENTS</button>
-      <p class="small-note">This unlocks every element known to the recipe list in your collection. It does not mark them as First Discoveries.</p>
+      <button class="primary" id="giveAllItems" style="width:100%">⚡ GIVE 1000 ELEMENTS</button>
+      <p class="small-note">Adds 1,000 new catalogue elements per click. They are added in a controlled batch so the game stays responsive. It does not mark them as First Discoveries.</p>
       <p class="small-note">Prototype only: the demo key is stored in this file and is NOT secure on a public website. Before publishing, replace this with server-side owner authentication.</p>
     </div>
   </div>
@@ -1257,12 +1257,19 @@ $("giveItem").addEventListener("click",()=>{
  showToast(`${icon(clean)} <b>${escapeHTML(clean)}</b> added to your discoveries.`);
 });
 $("giveAllItems").addEventListener("click",()=>{
- if(roleOf(profile.name)!=="OWNER"){showToast("⛔ Only the OWNER can unlock all elements.");return;}
- const allNames=allRecipeElements();let added=0;
- for(const name of allNames){if(!discovered.has(name)){discovered.add(name);added++;}}
- const wasUnlocked=catalogAllUnlocked;catalogAllUnlocked=true;
+ if(roleOf(profile.name)!=="OWNER"){showToast("⛔ Only the OWNER can give elements.");return;}
+ const batchSize=1000;
+ const batch=[];
+ for(let i=0;i<CATALOG_SIZE&&batch.length<batchSize;i++){
+  const name=catalogElementName(i);
+  if(!discovered.has(name))batch.push(name);
+ }
+ if(batch.length===0){showToast("The catalogue has no undiscovered elements left.");return;}
+ for(const name of batch)discovered.add(name);
+ // Never enable catalogAllUnlocked here: that would expose the entire 500,000-item catalogue.
+ catalogAllUnlocked=false;
  save();renderElements();checkBadgeUnlocks();
- showToast(`⚡ <b>ALL ELEMENTS UNLOCKED!</b><br>500,000 catalog elements + ${allNames.size} built-in recipe elements · ${added+(wasUnlocked?0:500000)} newly unlocked`);
+ showToast(`⚡ <b>${batch.length} ELEMENTS ADDED!</b><br>Your game received a safe batch. Click again for another 1,000.`);
 });
 
 const badgeDefinitions=[
